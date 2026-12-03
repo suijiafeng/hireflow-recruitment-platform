@@ -84,7 +84,7 @@ export function OffersPage() {
     { label: '接受率', value: answered ? `${Math.round((accepted / answered) * 100)}%` : '—', unit: '' },
     {
       label: '平均月薪',
-      value: canViewSalary && avgBase ? `¥${Math.round(avgBase / 100) * 100}` : '—',
+      value: canViewSalary && avgBase ? `¥${(Math.round(avgBase / 100) * 100).toLocaleString('zh-CN')}` : '—',
       unit: '',
     },
   ];

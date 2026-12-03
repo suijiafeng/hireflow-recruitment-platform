@@ -1,6 +1,6 @@
 import { PlusOutlined } from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { App, Button, Form, Input, InputNumber, Space, Typography } from 'antd';
+import { App, Button, Form, Input, InputNumber, Typography } from 'antd';
 import { jobsApi } from '../../api';
 import { extractErrorMessage } from '../../api/client';
 import type { Job } from '../../api/types';
@@ -65,20 +65,20 @@ export function ScorecardModal({ job, onClose }: { job: Job | null; onClose: () 
           {(fields, { add, remove }, { errors }) => (
             <>
               {fields.map((field) => (
-                <Space key={field.key} align="baseline" className="u-flex-row u-mb-4">
+                <div key={field.key} className="scorecard-row">
                   <Form.Item
                     name={[field.name, 'dimension']}
                     rules={[{ required: true, message: '维度名必填' }, { max: 20 }]}
                   >
-                    <Input placeholder="维度名，如：系统设计" className="w-220" />
+                    <Input placeholder="维度名，如：系统设计" className="u-w-full" aria-label={`第 ${field.name + 1} 个评分维度`} />
                   </Form.Item>
                   <Form.Item name={[field.name, 'weight']} rules={[{ required: true, message: '权重必填' }]}>
-                    <InputNumber min={0} max={100} placeholder="权重" className="w-100" addonAfter="%" />
+                    <InputNumber min={0} max={100} placeholder="权重" className="u-w-full" addonAfter="%" aria-label={`第 ${field.name + 1} 个维度权重`} />
                   </Form.Item>
-                  <Button type="link" danger size="small" onClick={() => remove(field.name)}>
+                  <Button className="scorecard-remove" type="link" danger size="small" aria-label={`删除第 ${field.name + 1} 个维度`} onClick={() => remove(field.name)}>
                     删除
                   </Button>
-                </Space>
+                </div>
               ))}
               <Button block type="dashed" icon={<PlusOutlined />} onClick={() => add({ dimension: '', weight: 10 })}>
                 添加维度

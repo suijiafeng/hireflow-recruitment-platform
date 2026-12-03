@@ -4,7 +4,6 @@ import { DEFAULT_ROLE_PERMISSIONS, PERMISSIONS, RoleCode } from '@hireflow/share
 import { App, Button, Form, Input, Modal, Popconfirm, Select, Spin, Table, Tooltip, Typography } from 'antd';
 import type { TableProps } from 'antd';
 import dayjs from 'dayjs';
-import type { CSSProperties } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { auditApi, companyDocsApi, departmentsApi, rbacApi, usersApi } from '../../api';
 import { extractErrorMessage } from '../../api/client';
@@ -30,8 +29,6 @@ import { useAppDialogs } from '../../hooks/useAppDialogs';
 
 /** 「最近权限变更」只看这些动作前缀 */
 const PERM_CHANGE_ACTIONS = ['role.', 'user.', 'department.'];
-
-const cssVars = (v: Record<string, string | number>) => v as CSSProperties;
 
 const DATA_SCOPE_LABEL: Record<string, string> = {
   ALL: '全部数据',
@@ -250,11 +247,6 @@ function RolesSection({ onGoAudit }: { onGoAudit: () => void }) {
                   minHeight={140}
                   icon={<SafetyCertificateOutlined />}
                   title="最近没有权限变更"
-                  action={
-                    <Button size="small" onClick={onGoAudit}>
-                      查看审计日志
-                    </Button>
-                  }
                 />
               ) : (
                 recentPermChanges.map((a) => (
@@ -786,47 +778,32 @@ function DepartmentsSection() {
   });
 
   const depts = departmentsQuery.data ?? [];
-  const maxUsers = Math.max(...depts.map((d) => d._count.users), 1);
 
   const deptColumns: TableProps<DepartmentItem>['columns'] = [
     {
       title: '部门',
       dataIndex: 'name',
+      width: 120,
       render: (name: string) => <span className="hf-primary hf-ellipsis">{name}</span>,
-    },
-    {
-      title: '成员分布',
-      key: 'dist',
-      width: 220,
-      render: (_, d) => (
-        <span className="hf-progress">
-          <span className="hf-bar-track">
-            <span
-              className="hf-bar-fill"
-              style={cssVars({ '--w': `${Math.round((d._count.users / maxUsers) * 100)}%` })}
-            />
-          </span>
-        </span>
-      ),
     },
     {
       title: '成员',
       key: 'users',
-      width: 90,
+      width: 72,
       align: 'right',
       render: (_, d) => <span className="hf-progress-num">{d._count.users}</span>,
     },
     {
       title: '职位',
       key: 'jobs',
-      width: 90,
+      width: 72,
       align: 'right',
       render: (_, d) => <span className="hf-secondary hf-td--num">{d._count.jobs}</span>,
     },
     {
       title: '子部门',
       key: 'children',
-      width: 90,
+      width: 72,
       align: 'right',
       render: (_, d) => (
         <span className="hf-muted hf-td--num">{d._count.children > 0 ? d._count.children : '—'}</span>
@@ -891,7 +868,7 @@ function DepartmentsSection() {
           dataSource={depts}
           rowKey="id"
           pagination={false}
-          scroll={{ x: 780 }}
+          scroll={{ x: 456 }}
         />
         <div className="hf-panel-foot hf-panel-foot--tight">
           <span>部门下还有职位 / 成员 / 子部门时不可删除，需先清空或转移</span>
