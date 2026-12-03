@@ -18,7 +18,7 @@ import {
   SwapOutlined,
   PlusOutlined,
   ReloadOutlined,
-  RobotOutlined,
+  DiffOutlined,
   WarningOutlined,
 } from '@ant-design/icons';
 import { PERMISSIONS, REJECT_REASONS, STAGE_STAY_SLA, StageKind } from '@hireflow/shared';
@@ -690,7 +690,7 @@ export function PipelinePage() {
             </Button>
             <Button
               size="small"
-              icon={<RobotOutlined />}
+              icon={<DiffOutlined />}
               disabled={selected.size < 2 || selected.size > 4}
               title="选 2–4 人，交给 Copilot 对比"
               onClick={compareInCopilot}

@@ -1,4 +1,4 @@
-import { RobotOutlined } from '@ant-design/icons';
+import { FormOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AI_DRAFT_MARKER,
@@ -198,14 +198,14 @@ export function EvaluationModal({ interviewId, dimensions, subtitle, onClose }: 
       {/* AI 辅助区：中性灰底，不用蓝底 Alert */}
       <div className="hf-ai-box u-mb-16">
         <div className="hf-ai-head">
-          <RobotOutlined /> 面试 Copilot
+          面评草稿
           {/* 之前写死「规则引擎」：接了大模型也这么显示。改为按本次草稿 / 当前配置显示来源 */}
           <AiSourceBadge
             meta={lastDraftMeta ?? (aiStatus.data ? { provider: aiStatus.data.mode === 'mock' ? 'mock' : aiStatus.data.label } : undefined)}
             note="草稿仅供参考，以你确认提交的为准"
           />
         </div>
-        <div className="hf-ai-desc">粘贴面试记录，AI 生成评分卡草稿；最终以你修改确认的为准。</div>
+        <div className="hf-ai-desc">根据面试记录生成评分卡草稿，确认后再提交</div>
         <Input.TextArea
           className="u-mt-8"
           rows={3}
@@ -214,13 +214,13 @@ export function EvaluationModal({ interviewId, dimensions, subtitle, onClose }: 
             setNotes(e.target.value);
             saveDraft(e.target.value);
           }}
-          placeholder="如：候选人对高并发场景方案设计清晰，Redis 经验扎实，但分布式事务理解较浅…"
+          placeholder="填写面试记录：问题、候选人回答及观察到的表现"
         />
         <div className="u-flex-between u-mt-8">
           <span className="hf-faint">至少 10 字后可生成</span>
           <Button
             size="small"
-            icon={<RobotOutlined />}
+            icon={<FormOutlined />}
             loading={draftMutation.isPending}
             disabled={notes.trim().length < 10}
             onClick={() => draftMutation.mutate()}

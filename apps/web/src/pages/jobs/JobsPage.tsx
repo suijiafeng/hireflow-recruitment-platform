@@ -1,4 +1,4 @@
-import { AppstoreOutlined, PlusOutlined, RobotOutlined } from '@ant-design/icons';
+import { AppstoreOutlined, PlusOutlined, FileTextOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { JOB_STATUS_LABEL, PERMISSIONS, type JobStatus } from '@hireflow/shared';
 import { Button, Form, Input, InputNumber, Select, Spin, Table, Tooltip } from 'antd';
@@ -485,15 +485,15 @@ export function JobsPage() {
           {/* AI 辅助区：中性底，不用蓝底 Alert */}
           <div className="hf-ai-box u-mb-16">
             <div className="hf-ai-head">
-              <RobotOutlined /> AI 扩写 JD
+              职位描述草稿
             </div>
-            <div className="hf-ai-desc">填好职位名称与核心诉求后生成草稿，生成结果可直接修改。</div>
+            <div className="hf-ai-desc">根据职位名称和核心要求生成，可修改后保存</div>
             <Form.Item name="keywords" className="u-mt-8 u-mb-8" noStyle>
-              <Input placeholder='如："懂 React 和 Node.js 的三年经验前端"' />
+              <Input placeholder='核心要求，如：3 年前端经验，熟悉 React、Node.js' />
             </Form.Item>
             <Button
               size="small"
-              icon={<RobotOutlined />}
+              icon={<FileTextOutlined />}
               className="u-mt-8"
               onClick={handleGenerateJd}
               loading={generateJdMutation.isPending}
@@ -503,7 +503,7 @@ export function JobsPage() {
           </div>
 
           <Form.Item name="description" label="岗位职责（JD）">
-            <Input.TextArea rows={5} placeholder="可用上方「AI 扩写 JD」生成后修改" />
+            <Input.TextArea rows={5} placeholder="填写岗位职责，或使用上方生成草稿" />
           </Form.Item>
           <Form.Item name="requirement" label="任职要求">
             <Input.TextArea rows={4} placeholder="任职要求" />

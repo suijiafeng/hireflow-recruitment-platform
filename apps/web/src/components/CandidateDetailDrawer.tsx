@@ -6,7 +6,7 @@ import {
   PaperClipOutlined,
   LoadingOutlined,
   PlusOutlined,
-  RobotOutlined,
+  CommentOutlined,
 } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -258,7 +258,6 @@ function ApplicationBlock({
         )}
         {hasPermission(PERMISSIONS.APPLICATION_MOVE) && (
           <span className="hf-link" {...pressable(() => onScore(application.id))}>
-            <RobotOutlined />{' '}
             {scoring ? '评分中…' : application.matchSource === 'rule' ? '用 AI 重算' : '重新 AI 评分'}
           </span>
         )}
@@ -509,7 +508,7 @@ export function CandidateDetailDrawer({ candidateId, onClose }: Props) {
               </div>
               <div className="hf-bar-right">
                 <Button
-                  icon={<RobotOutlined />}
+                  icon={<CommentOutlined />}
                   onClick={() => openCopilot({ context: { type: 'candidate', id: detail.id } })}
                 >
                   问 Copilot
@@ -672,7 +671,7 @@ export function CandidateDetailDrawer({ candidateId, onClose }: Props) {
                             </span>
                           ) : (
                             <span className="hf-link" {...pressable(() => parseMutation.mutate(resume.id))}>
-                              <RobotOutlined /> {resume.parseStatus === 'DONE' ? '重新解析' : 'AI 解析'}
+                              <FileTextOutlined /> {resume.parseStatus === 'DONE' ? '重新解析' : 'AI 解析'}
                             </span>
                           )
                         )}

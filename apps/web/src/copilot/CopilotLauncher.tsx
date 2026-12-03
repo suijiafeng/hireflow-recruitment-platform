@@ -1,4 +1,4 @@
-import { RobotOutlined } from '@ant-design/icons';
+import { CommentOutlined } from '@ant-design/icons';
 import { Button, Tooltip } from 'antd';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useCopilotUi } from './store';
@@ -26,7 +26,7 @@ export function CopilotLauncher() {
   return (
     <>
       <Tooltip title="招聘 Copilot（Ctrl/⌘ + J）">
-        <Button className="header-copilot" icon={<RobotOutlined />} aria-label="打开招聘 Copilot" aria-expanded={open} onClick={toggle}>
+        <Button className="header-copilot" icon={<CommentOutlined />} aria-label="打开招聘 Copilot" aria-expanded={open} onClick={toggle}>
           <span className="header-copilot-label">Copilot</span>
         </Button>
       </Tooltip>

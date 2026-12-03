@@ -7,7 +7,7 @@ import {
   HistoryOutlined,
   LinkOutlined,
   PlusOutlined,
-  RobotOutlined,
+  CommentOutlined,
   StopOutlined,
 } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -139,7 +139,7 @@ export function CopilotPanel() {
     >
       <div className="cp-header">
         <span className="cp-logo">
-          <RobotOutlined />
+          <CommentOutlined />
         </span>
         <div className="cp-header-title">
           <span>招聘 Copilot</span>
@@ -211,16 +211,10 @@ export function CopilotPanel() {
               </div>
             ) : chat.turns.length === 0 ? (
               <div className="cp-empty">
-                <EmptyState
-                  size="sm"
-                  icon={<RobotOutlined />}
-                  title={noTools ? '当前账号没有可查询的招聘数据' : '有什么可以帮你？'}
-                  description={
-                    noTools
-                      ? '你的角色没有候选人 / 职位相关权限，如需使用请联系管理员。'
-                      : '我能查询候选人、看板、面试和 Offer，也能帮你起草推进、排面试、写备注和面评草稿——每个写操作都要你确认后才会执行。'
-                  }
-                />
+                <div className="cp-start">
+                  <h2>{noTools ? '当前账号没有可查询的招聘数据' : '查询招聘进展'}</h2>
+                  <p>{noTools ? '请联系管理员开通候选人或职位查看权限' : '查询候选人、面试与 Offer，或选择一个问题开始'}</p>
+                </div>
                 {!noTools && (
                   <div className="cp-suggestions">
                     {suggestions.map((s) => (
@@ -258,7 +252,7 @@ export function CopilotPanel() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={onKeyDown}
-              placeholder={context ? `问问关于「${context.label}」的问题…` : '问我招聘相关的问题，Enter 发送，Shift+Enter 换行'}
+              placeholder={context ? `问问关于「${context.label}」的问题…` : '查询候选人、面试或 Offer'}
               autoSize={{ minRows: 1, maxRows: 5 }}
               maxLength={status.data?.limits.maxInputChars ?? 2000}
               aria-label="输入问题"
@@ -273,7 +267,7 @@ export function CopilotPanel() {
               </Button>
             )}
           </div>
-          <div className="cp-footnote">AI 生成内容仅供参考；数据范围与你的账号权限一致，写操作需确认后执行</div>
+          <div className="cp-footnote">回答由 AI 生成；修改数据前需你确认</div>
         </>
       )}
     </Drawer>

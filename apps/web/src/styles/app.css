@@ -2118,7 +2118,7 @@
 .hf-drawer-tab { padding-bottom: 10px; color: rgba(26, 26, 26, 0.6); cursor: pointer; }
 .hf-drawer-tab--on { color: #2563EB; font-weight: 600; box-shadow: inset 0 -2px 0 #2563EB; }
 /* AI 辅助区：中性灰底，不用蓝底 Alert */
-.hf-ai-box { border: 1px solid #e6e7e9; border-radius: 8px; background: #fafafa; padding: 12px 14px; }
+.hf-ai-box { border-bottom: 1px solid #e6e7e9; padding: 0 0 16px; }
 .hf-ai-head { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); font-weight: 600; }
 .hf-ai-desc { margin-top: 6px; font-size: var(--fs-sm); color: rgba(26, 26, 26, 0.55); line-height: 1.6; }
 

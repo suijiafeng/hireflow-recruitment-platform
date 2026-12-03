@@ -1,6 +1,6 @@
-import { ReloadOutlined, RobotOutlined } from '@ant-design/icons';
+import { ReloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { App, Button, Card, Select, Spin, Tooltip, Typography } from 'antd';
+import { App, Button, Card, Select, Spin, Tooltip } from 'antd';
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import dayjs from 'dayjs';
@@ -376,27 +376,23 @@ export function DashboardPage() {
             <Card className="panel panel--ai" variant="borderless">
               <div className="panel-head">
                 <span className="panel-title">
-                  <RobotOutlined className="panel-title-icon" />
-                  AI 健康度诊断
+                  漏斗分析
                 </span>
               </div>
               <div className="panel-body">
                 <div className="ai-insight-text">
-                  漏斗诊断已并入 Copilot：它会读取当前职位的漏斗数据，指出卡点并给出建议，还能继续追问。
+                  查看当前职位各阶段的转化与停留情况
                 </div>
                 <Button
                   className="u-mt-12"
                   disabled={!jobId}
-                  icon={<RobotOutlined />}
                   onClick={() =>
                     openCopilot({ prompt: `诊断「${jobsQuery.data?.items.find((j) => j.id === jobId)?.title ?? '当前职位'}」的招聘漏斗，指出卡点并给出建议` })
                   }
                 >
-                  让 Copilot 诊断这个职位
+                  分析当前职位
                 </Button>
-                <Typography.Text type="secondary" className="ai-insight-meta">
-                  AI 仅给出依据与建议，决定权在用人经理。
-                </Typography.Text>
+
               </div>
             </Card>
           </div>
