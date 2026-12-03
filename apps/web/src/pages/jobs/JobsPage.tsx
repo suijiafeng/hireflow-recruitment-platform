@@ -455,7 +455,7 @@ export function JobsPage() {
           <Form.Item name="title" label="职位名称" rules={[{ required: true, min: 2 }]}>
             <Input placeholder="如：后端工程师" />
           </Form.Item>
-          <div className="u-flex-gap-12">
+          <div className="u-flex-gap-12 job-form-fields">
             <Form.Item
               name="departmentId"
               label="所属部门"

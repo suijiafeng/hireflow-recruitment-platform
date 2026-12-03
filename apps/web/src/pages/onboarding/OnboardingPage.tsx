@@ -192,8 +192,8 @@ export function OnboardingPage() {
       align: 'right',
       fixed: 'right',
       render: (_, o) => (
-        <span className="hf-link" {...pressable(() => openSelected(o.id))}>
-          查看 / 办理
+        <span className="hf-link u-nowrap" {...pressable(() => openSelected(o.id))}>
+          查看详情
         </span>
       ),
     },

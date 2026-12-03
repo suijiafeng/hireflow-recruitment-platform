@@ -1,6 +1,6 @@
-import { ThunderboltOutlined } from '@ant-design/icons';
+import { PlusOutlined } from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Alert, App, Button, Card, Drawer, Space, Spin, Tag, Typography } from 'antd';
+import { App, Button, Card, Drawer, Space, Spin, Tag, Typography } from 'antd';
 import dayjs from 'dayjs';
 import { useState } from 'react';
 import { jobsApi } from '../../api';
@@ -50,7 +50,7 @@ export function TalentPoolDrawer({ job, onClose }: { job: Job | null; onClose: (
     >
       {scanMutation.isPending ? (
         <div className="loading-center loading-center--xl">
-          <Spin description="AI 正在按本职位要求重新评估历史候选人…" />
+          <Spin description="正在评估历史候选人与职位的匹配程度…" />
         </div>
       ) : !result ? (
         <EmptyBlock minHeight={200} description="扫描未完成，请关闭后重试" />
@@ -58,21 +58,17 @@ export function TalentPoolDrawer({ job, onClose }: { job: Job | null; onClose: (
         <EmptyBlock minHeight={200} description={`已扫描 ${result.scanned} 位历史候选人，暂无匹配推荐`} />
       ) : (
         <>
-          <Alert
-            type="info"
-            showIcon
-            className="u-mb-16"
-            title={`已扫描 ${result.scanned} 位历史淘汰/撤回候选人，按匹配度推荐 ${result.recommendations.length} 位`}
-            description={[
-              result.aiScored != null && result.aiScored < result.scanned
-                ? `先按标签粗排，只对最相关的 ${result.aiScored} 位做 AI 精排`
-                : '',
-              result.degraded ? `${result.degraded} 位因 AI 引擎降级由规则引擎估算，已排在后面、不参与排序` : '',
-              result.skipped ? `${result.skipped} 位超出本次时间预算未评估，可稍后重试` : '',
-            ]
-              .filter(Boolean)
-              .join('；') || undefined}
-          />
+          <div className="talent-pool-summary u-mb-16">
+            <div>历史候选人 {result.scanned} 位 · 推荐 {result.recommendations.length} 位</div>
+            {Boolean(result.degraded || result.skipped) && (
+              <div className="u-meta u-mt-4">
+                {[
+                  result.degraded ? `${result.degraded} 位为规则估算，未参与排序` : '',
+                  result.skipped ? `${result.skipped} 位本次未完成评估，可稍后重试` : '',
+                ].filter(Boolean).join('；')}
+              </div>
+            )}
+          </div>
           {result.recommendations.map((rec) => (
             <Card key={rec.candidate.id} size="small" className="u-mb-16 talent-pool-card">
               <div className="u-flex-between">
@@ -85,8 +81,7 @@ export function TalentPoolDrawer({ job, onClose }: { job: Job | null; onClose: (
                 </Space>
                 <Button
                   size="small"
-                  type="primary"
-                  icon={<ThunderboltOutlined />}
+                  icon={<PlusOutlined />}
                   disabled={activated.has(rec.candidate.id)}
                   loading={activateMutation.isPending && activateMutation.variables === rec.candidate.id}
                   onClick={() => activateMutation.mutate(rec.candidate.id)}

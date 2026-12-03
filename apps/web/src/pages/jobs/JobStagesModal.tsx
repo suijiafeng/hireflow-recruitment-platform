@@ -281,8 +281,7 @@ export function JobStagesModal({ job, onClose }: { job: Job; onClose: () => void
       classNames={{ body: 'modal-body-scroll' }}
     >
       <Typography.Paragraph type="secondary">
-        从上到下为候选人流转顺序，保存后生效。筛选 → 面试 → 录用 → 入职四个系统阶段驱动自动流转，
-        可以改名、可以在中间插入自定义阶段，但不能删除或调换先后；自定义阶段有应聘记录时须先移出候选人才能删除。
+        按从上到下的顺序流转，保存后生效。四个系统阶段可改名，不能删除或调序；可插入自定义阶段，删除前需先移出候选人。
       </Typography.Paragraph>
       {!canManage && <Alert type="warning" showIcon title="当前账号已无配置招聘流程权限" />}
       {error && <Alert type="error" showIcon title={error} />}

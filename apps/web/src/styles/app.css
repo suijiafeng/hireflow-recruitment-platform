@@ -3097,3 +3097,34 @@
   .hf-settings-page .hf-section-title { white-space: nowrap; }
   .hf-settings-page .hf-section-head .hf-bar-right { flex-wrap: wrap; }
 }
+
+/* 小屏工具条必须在面板内换行，不能仅靠整页 overflow 隐藏溢出。 */
+@media (max-width: 767px) {
+  .hf-bar-right { max-width: 100%; flex-wrap: wrap; }
+  .hf-settings-page .hf-section-head .hf-bar-right { width: 100%; }
+  .hf-settings-page .hf-bar-right > .ant-input-group-wrapper {
+    flex: 1 1 200px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .hf-app-foot .hf-link { display: inline-flex; align-items: center; min-height: 44px; }
+  .hf-app-foot { gap: 4px 16px; padding: 8px 14px; }
+  .job-form-fields { flex-wrap: wrap; }
+  .job-form-fields > .ant-form-item:first-child { flex: 1 1 100%; }
+}
+
+@media (max-width: 767px) {
+  .ant-modal .ant-modal-footer { flex-wrap: wrap; }
+  .ant-modal .ant-modal-footer > .hf-modal-hint {
+    flex: 1 1 100%;
+    text-align: left;
+    color: #62666d;
+  }
+  .ant-modal .ant-modal-footer > .ant-btn { flex-shrink: 0; }
+}
+
+.talent-pool-summary { padding-bottom: 12px; border-bottom: 1px solid #e6e7e9; font-size: var(--fs-sm); color: #62666d; }
+@media (max-width: 767px) {
+  .talent-pool-card .u-flex-between { flex-wrap: wrap; gap: 8px; }
+  .talent-pool-card .ant-space { flex-wrap: wrap; }
+}

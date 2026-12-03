@@ -75,19 +75,19 @@ export function PortalPage() {
 
   if (view.step === 'hired')
     return (
-      <PortalShell title={`${view.candidateName}，欢迎加入！`} company={view.company} desc={subtitle}>
+      <PortalShell title={`${view.candidateName} · 入职已完成`} company={view.company} desc={subtitle}>
         <PortalSteps view={view} />
         <div className="hf-portal-done">
           <span className="hf-portal-done-mark">
             <CheckOutlined />
           </span>
-          <div className="hf-secondary">入职手续已全部完成，报到当天见。</div>
+          <div className="hf-secondary">入职信息与合同确认已完成</div>
         </div>
       </PortalShell>
     );
 
   return (
-    <PortalShell title={`${view.candidateName}，您好`} company={view.company} desc={subtitle}>
+    <PortalShell title={`${view.candidateName} · ${{ interview: '面试安排', offer: '录用确认', onboarding: '入职办理' }[view.step]}`} company={view.company} desc={subtitle}>
       <PortalSteps view={view} />
       {view.step === 'interview' && (
         <InterviewSection token={token} view={view} onUpdated={onUpdated} onFailed={onFailed} onConflict={() => void viewQuery.refetch()} />
@@ -111,6 +111,7 @@ function PortalSteps({ view }: { view: PortalView }) {
     <Steps
       className="hf-portal-progress"
       size="small"
+      responsive={false}
       current={STEP_INDEX[view.step]}
       items={[{ title: '面试' }, { title: 'Offer' }, { title: '入职' }]}
     />
