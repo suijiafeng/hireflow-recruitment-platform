@@ -213,7 +213,7 @@ export function CopilotPanel() {
               <div className="cp-empty">
                 <div className="cp-start">
                   <h2>{noTools ? '当前账号没有可查询的招聘数据' : '查询招聘进展'}</h2>
-                  <p>{noTools ? '请联系管理员开通候选人或职位查看权限' : '查询候选人、面试与 Offer，或选择一个问题开始'}</p>
+                  {noTools && <p>请联系管理员开通候选人或职位查看权限</p>}
                 </div>
                 {!noTools && (
                   <div className="cp-suggestions">
@@ -348,7 +348,7 @@ function HistoryList({
     );
   }
   if (!items.length) {
-    return <EmptyState size="sm" icon={<HistoryOutlined />} title="还没有会话" description="提出第一个问题后，会话会保存在这里。" />;
+    return <EmptyState size="sm" icon={<HistoryOutlined />} title="还没有会话" />;
   }
   const commit = (id: string) => {
     if (title.trim()) onRename(id, title.trim());

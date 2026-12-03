@@ -225,11 +225,6 @@ function RolesSection({ onGoAudit }: { onGoAudit: () => void }) {
         )}
       </div>
 
-      <div className="hf-notice">
-        <WarningOutlined />
-        <span>权限与数据范围按当前角色实时校验，调整后相关账号下次请求即生效。系统管理员始终拥有全部权限，不可编辑。</span>
-      </div>
-
       <div className="hf-atable hf-atable--fit">
         <Table<Role>
           columns={roleColumns}
@@ -255,7 +250,6 @@ function RolesSection({ onGoAudit }: { onGoAudit: () => void }) {
                   minHeight={140}
                   icon={<SafetyCertificateOutlined />}
                   title="最近没有权限变更"
-                  description="角色、成员、部门的调整会记录在这里；更早的记录在审计日志里。"
                   action={
                     <Button size="small" onClick={onGoAudit}>
                       查看审计日志
@@ -349,12 +343,7 @@ function RolesSection({ onGoAudit }: { onGoAudit: () => void }) {
 
       <FormModal form={createForm}
         className="hf-modal"
-        title={
-          <>
-            新建角色
-            <div className="hf-modal-sub">创建后会直接打开权限弹窗，勾选权限点并保存</div>
-          </>
-        }
+        title="新建角色"
         open={createOpen}
         onCancel={() => {
           setCreateOpen(false);
@@ -365,7 +354,6 @@ function RolesSection({ onGoAudit }: { onGoAudit: () => void }) {
         confirmLoading={createMutation.isPending}
         footer={(_, { OkBtn, CancelBtn }) => (
           <>
-            <span className="hf-modal-hint">角色码创建后不可修改</span>
             <CancelBtn />
             <OkBtn />
           </>
@@ -381,7 +369,7 @@ function RolesSection({ onGoAudit }: { onGoAudit: () => void }) {
           <Form.Item
             name="code"
             label="角色码"
-            extra="大写字母 + 下划线，权限判定以它为准，创建后不可改；ADMIN 与门户角色码为系统保留"
+            extra="字母、数字与下划线，创建后不可修改"
             rules={[
               { required: true, message: '请填写角色码' },
               { pattern: /^[A-Za-z][A-Za-z0-9_]{1,39}$/, message: '只能用字母、数字与下划线，且以字母开头' },
@@ -396,7 +384,6 @@ function RolesSection({ onGoAudit }: { onGoAudit: () => void }) {
           <Form.Item
             name="dataScope"
             label="数据范围"
-            extra="决定该角色能看到哪些行；缺省取最小的「仅被指派」"
             rules={[{ required: true }]}
           >
             <Select
@@ -640,10 +627,7 @@ function MembersSection() {
         okButtonProps={{ disabled: selected.length === 0 }}
         confirmLoading={saveMutation.isPending}
       >
-        <div className="hf-notice u-mb-16">
-          <WarningOutlined />
-          <span>角色与数据范围按当前角色实时校验，调整后该账号下次请求即生效。</span>
-        </div>
+        <div className="hf-muted u-mb-16">保存后立即生效</div>
         {internalRoles.map((r) => {
           const checked = selected.includes(r.code);
           return (
@@ -666,7 +650,7 @@ function MembersSection() {
         title={
           <>
             邀请成员
-            <div className="hf-modal-sub">未接邮件通道，创建后由你把初始密码转交本人</div>
+            <div className="hf-modal-sub">创建后请将初始密码转交本人</div>
           </>
         }
         open={inviteOpen}
@@ -683,7 +667,7 @@ function MembersSection() {
           <Form.Item
             name="email"
             label="公司邮箱"
-            extra="即登录账号，创建后不可修改"
+            extra="创建后不可修改"
             rules={[
               { required: true, message: '请填写邮箱' },
               { type: 'email', message: '邮箱格式不正确' },
@@ -706,7 +690,6 @@ function MembersSection() {
           <Form.Item
             name="roleCodes"
             label="初始角色"
-            extra="至少一个；没有角色的账号能登录但看不到任何页面。候选人/新员工是门户身份，不在此列"
             rules={[{ required: true, message: '至少分配一个角色' }]}
           >
             <Select
@@ -1060,7 +1043,7 @@ function CompanyDocsSection() {
       <div className="hf-section-head">
         <div className="u-flex-gap-12 u-flex-baseline">
           <span className="hf-section-title">制度文档</span>
-          <span className="hf-muted">共 {docs.length} 篇 · 入职问答机器人的唯一知识来源</span>
+          <span className="hf-muted">共 {docs.length} 篇</span>
         </div>
         <div className="hf-bar-right">
           <Input.Search className="w-240" placeholder="搜索标题、标签、正文" allowClear onSearch={setKeyword} />
@@ -1106,11 +1089,6 @@ function CompanyDocsSection() {
         destroyOnHidden
       >
         <div className="hf-doc-preview">{preview?.content ?? '—'}</div>
-        <div className="hf-notice hf-notice--flat u-mt-16">
-          <span className="hf-faint">
-            入职问答机器人只依据这些文档作答；标签建议覆盖同义词，命中即可被检索到。
-          </span>
-        </div>
       </Modal>
 
       <FormModal form={form}
@@ -1142,11 +1120,11 @@ function CompanyDocsSection() {
           <Form.Item name="title" label="标题" rules={[{ required: true, min: 1 }]}>
             <Input />
           </Form.Item>
-          <Form.Item name="tags" label="标签" extra="命中即可被检索到，建议覆盖同义词">
-            <Select mode="tags" placeholder="输入后回车，可多个" />
+          <Form.Item name="tags" label="标签">
+            <Select mode="tags" placeholder="输入标签后回车" />
           </Form.Item>
           <Form.Item name="content" label="正文" rules={[{ required: true, min: 1 }]}>
-            <Input.TextArea rows={10} placeholder="入职问答机器人将依据这段内容回答员工提问" />
+            <Input.TextArea rows={10} />
           </Form.Item>
         </Form>
       </FormModal>
@@ -1278,7 +1256,6 @@ function AuditSection() {
             第 {total === 0 ? 0 : (page - 1) * 20 + 1}–{Math.min(page * 20, total)} 条 / 共 {total} 条
           </span>
           <span className="u-flex-gap-16">
-            <span className="hf-faint">留痕不可删除、不可修改 · 保留 24 个月</span>
             <span className="u-flex-gap-8">
               <Button size="small" disabled={page <= 1} onClick={() => setPage(page - 1)}>
                 上一页

@@ -936,7 +936,7 @@ export function PipelinePage() {
           showIcon
           className="u-mb-16"
           title="淘汰为终态操作，不可逆"
-          description="每人独立留痕；原因码将用于漏斗分析与人才库回流。感谢信通道接入后将按防呆规则延迟 3 天发送。"
+          description="所有选中候选人将使用同一淘汰原因"
         />
         <Form form={batchRejectForm} layout="vertical" onFinish={(v) => batchRejectMutation.mutate(v)}>
           <Form.Item
@@ -1009,7 +1009,7 @@ export function PipelinePage() {
           <Form.Item
             name="candidateId"
             label="选择候选人"
-            extra="加入后自动落到该职位的首个阶段并留痕；库里没有的人请先到「候选人」页录入"
+            extra="未找到候选人？请先到候选人页建档"
             rules={[{ required: true, message: '请选择候选人' }]}
           >
             <Select

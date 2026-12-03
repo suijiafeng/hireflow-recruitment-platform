@@ -188,7 +188,6 @@ export function EvaluationModal({ interviewId, dimensions, subtitle, onClose }: 
       confirmLoading={submitMutation.isPending}
       footer={(_, { OkBtn, CancelBtn }) => (
         <>
-          <span className="hf-modal-hint">填写内容自动保存在本机，提交后清除</span>
           <CancelBtn />
           <OkBtn />
         </>
@@ -205,7 +204,6 @@ export function EvaluationModal({ interviewId, dimensions, subtitle, onClose }: 
             note="草稿仅供参考，以你确认提交的为准"
           />
         </div>
-        <div className="hf-ai-desc">根据面试记录生成评分卡草稿，确认后再提交</div>
         <Input.TextArea
           className="u-mt-8"
           rows={3}
@@ -214,7 +212,7 @@ export function EvaluationModal({ interviewId, dimensions, subtitle, onClose }: 
             setNotes(e.target.value);
             saveDraft(e.target.value);
           }}
-          placeholder="填写面试记录：问题、候选人回答及观察到的表现"
+          placeholder="面试记录：问题、回答与观察"
         />
         <div className="u-flex-between u-mt-8">
           <span className="hf-faint">至少 10 字后可生成</span>

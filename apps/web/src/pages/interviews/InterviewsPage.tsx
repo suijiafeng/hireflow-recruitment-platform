@@ -172,13 +172,6 @@ function SlotsRail({ onOpenCandidate }: { onOpenCandidate: (candidateId: string)
           添加
         </Button>
       </div>
-      {/* .hf-notice 是 flex 容器：裸文本与 <b> 会各自成为 flex item 把句子拆开，
-          必须包一个 span 让整句作为单个 flex item 正常流动 */}
-      <div className="hf-notice hf-notice--flat">
-        <span>
-          候选人自助选时只会展示<b>未被预约</b>的档期。待安排的面试点「选时」即可把链接发给对方。
-        </span>
-      </div>
       <div className="hf-panel-body">
         {slotsQuery.isLoading ? (
           <Spin size="small" />
@@ -262,7 +255,7 @@ function SlotsRail({ onOpenCandidate }: { onOpenCandidate: (candidateId: string)
           <Form.Item
             name="dates"
             label="日期"
-            extra="可多选，一次为多天添加同一时间段。档长建议与面试时长一致（默认 60 分钟）。"
+            extra="可选择多个日期"
             rules={[{ required: true, message: '请选择日期' }]}
           >
             <DatePicker

@@ -232,7 +232,6 @@ export function OnboardingPage() {
             {seg('ready', `待确认入职${all.filter(ready).length ? ` ${all.filter(ready).length}` : ''}`)}
             {seg('done', '已入职')}
           </div>
-          <span className="hf-muted">新员工在候选人页填写信息、确认合同；两样齐了由 HR 确认入职</span>
         </div>
       </div>
       <div className="hf-body">

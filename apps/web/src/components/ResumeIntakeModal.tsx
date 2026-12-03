@@ -76,12 +76,7 @@ export function ResumeIntakeModal({ open, onClose, onOpenCandidate, defaultJobId
   return (
     <Modal
       className="hf-modal"
-      title={
-        <>
-          上传简历
-          <div className="hf-modal-sub">自动识别联系方式、按邮箱 / 手机号去重，AI 解析后投递并评分</div>
-        </>
-      }
+      title="上传简历"
       open={open}
       onCancel={() => {
         if (running) return;
@@ -152,7 +147,7 @@ export function ResumeIntakeModal({ open, onClose, onOpenCandidate, defaultJobId
               <InboxOutlined />
             </p>
             <p className="ant-upload-text">点击或拖入简历（PDF / Word .docx / 文本，单份 ≤10MB，一次最多 20 份）</p>
-            <p className="ant-upload-hint hf-faint">同一邮箱或手机号的候选人会合并到原档案，不会重复建人</p>
+            <p className="ant-upload-hint hf-faint">相同邮箱或手机号将合并到已有档案</p>
           </Upload.Dragger>
         </Form>
       ) : (

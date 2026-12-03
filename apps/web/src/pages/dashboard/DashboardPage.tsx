@@ -380,11 +380,7 @@ export function DashboardPage() {
                 </span>
               </div>
               <div className="panel-body">
-                <div className="ai-insight-text">
-                  查看当前职位各阶段的转化与停留情况
-                </div>
                 <Button
-                  className="u-mt-12"
                   disabled={!jobId}
                   onClick={() =>
                     openCopilot({ prompt: `诊断「${jobsQuery.data?.items.find((j) => j.id === jobId)?.title ?? '当前职位'}」的招聘漏斗，指出卡点并给出建议` })

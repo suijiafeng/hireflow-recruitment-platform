@@ -131,7 +131,7 @@ export function AiUsageSection() {
         />
         <div className="hf-panel-foot">
           <span className="hf-faint">
-            成本为估算值（按模型公开单价，可用 AI_PRICING_JSON 覆盖），以供应商账单为准 · 提示词版本 {status?.promptVersion ?? '—'}
+            费用为估算值，以供应商账单为准
           </span>
         </div>
       </div>

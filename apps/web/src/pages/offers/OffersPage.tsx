@@ -1,4 +1,4 @@
-import { FieldTimeOutlined, InfoCircleOutlined, AuditOutlined } from '@ant-design/icons';
+import { FieldTimeOutlined, AuditOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { OFFER_DECISION_LABEL, PERMISSIONS, type OfferDecision } from '@hireflow/shared';
 import { Spin, Table } from 'antd';
@@ -324,9 +324,6 @@ export function OffersPage() {
               待答复
             </span>
           </div>
-          <span className="hf-muted">
-            <InfoCircleOutlined /> HR 发送 → 候选人在候选人页答复 → 接受后<b>自动进入入职</b>
-          </span>
         </div>
       </div>
 

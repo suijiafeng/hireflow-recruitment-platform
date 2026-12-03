@@ -118,7 +118,7 @@ export function ActivityTimeline({ items }: { items: ActivityItem[] }) {
   const shown = filter === 'all' ? items : items.filter((i) => (filter === 'ai' ? isAi(i) : !isAi(i)));
 
   if (items.length === 0) {
-    return <EmptyState size="sm" title="暂无操作记录" description="候选人的流转、面试、面评和 AI 操作会按时间记录在这里。" />;
+    return <EmptyState size="sm" title="暂无操作记录" />;
   }
   return (
     <>

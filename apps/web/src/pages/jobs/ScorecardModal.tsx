@@ -36,7 +36,7 @@ export function ScorecardModal({ job, onClose }: { job: Job | null; onClose: () 
       destroyOnHidden
     >
       <Typography.Paragraph type="secondary" className="u-meta">
-        面评表单与 AI 面评草稿都会按此模板出维度（2-8 个）；权重供终审对比参考。
+        设置 2–8 个评分维度
       </Typography.Paragraph>
       <Form
         form={form}

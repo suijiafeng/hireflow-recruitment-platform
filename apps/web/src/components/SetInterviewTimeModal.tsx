@@ -75,7 +75,6 @@ export function SetInterviewTimeModal({ interview, onClose }: Props) {
         <Form.Item
           name="scheduledAt"
           label="面试时间"
-          extra="若该时间落在面试官的可约时段内，对应档期会自动标记为已占用，不会再被候选人选走。"
           rules={[{ required: true, message: '请选择面试时间' }]}
         >
           <DatePicker

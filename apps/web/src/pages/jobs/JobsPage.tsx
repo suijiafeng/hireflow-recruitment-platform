@@ -487,7 +487,6 @@ export function JobsPage() {
             <div className="hf-ai-head">
               职位描述草稿
             </div>
-            <div className="hf-ai-desc">根据职位名称和核心要求生成，可修改后保存</div>
             <Form.Item name="keywords" className="u-mt-8 u-mb-8" noStyle>
               <Input placeholder='核心要求，如：3 年前端经验，熟悉 React、Node.js' />
             </Form.Item>
@@ -503,7 +502,7 @@ export function JobsPage() {
           </div>
 
           <Form.Item name="description" label="岗位职责（JD）">
-            <Input.TextArea rows={5} placeholder="填写岗位职责，或使用上方生成草稿" />
+            <Input.TextArea rows={5} placeholder="岗位职责" />
           </Form.Item>
           <Form.Item name="requirement" label="任职要求">
             <Input.TextArea rows={4} placeholder="任职要求" />
