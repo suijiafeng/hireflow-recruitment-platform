@@ -102,6 +102,7 @@ export function buildTheme(disableMotion: boolean): ThemeConfig {
 
       colorText: INK.primary,
       colorTextSecondary: INK.secondary,
+      colorTextPlaceholder: '#62666d',
       colorTextTertiary: INK.muted,
       colorTextQuaternary: INK.faint,
 

@@ -1306,7 +1306,7 @@ export function SettingsPage() {
   const sections = canManage ? SECTIONS : SECTIONS.filter((s) => s.key === 'roles');
 
   return (
-    <div className="hf-page">
+    <div className="hf-page hf-settings-page">
       {/* 横向 Tabs 改左侧二级导航 */}
       <div className="hf-cols hf-cols--flush">
         <div className="hf-subnav">

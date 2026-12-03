@@ -3061,3 +3061,39 @@
 .hf-tl-badge--auto { background: #f3f4f6; color: #4b5563; }
 .hf-tl-badge--copilot { background: #ecfdf5; color: #047857; }
 .hf-tl-filter { margin-bottom: 12px; }
+
+/* 走查：用于判断和筛选的文字保持可读，禁用态仍沿用组件自身样式。 */
+.kanban-card-meta,
+.hf-kpi-label,
+.hf-kpi-unit,
+.hf-muted { color: #62666d; }
+
+@media (max-width: 767px) {
+  .hf-settings-page .hf-subnav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    width: 100%;
+    padding: 8px;
+    border-right: 0;
+    border-bottom: 1px solid #e6e7e9;
+  }
+  .hf-settings-page .hf-subnav-title { display: none; }
+  .hf-settings-page .hf-subnav-item {
+    justify-content: center;
+    min-height: 44px;
+    height: auto;
+    margin: 0;
+    padding: 8px 4px;
+    font-size: var(--fs-sm);
+  }
+  .hf-settings-page .hf-section-head { flex-wrap: wrap; gap: 12px; }
+  .hf-settings-page .hf-section-head > .u-flex-gap-12 {
+    width: 100%;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+  }
+  .hf-settings-page .hf-section-title { white-space: nowrap; }
+  .hf-settings-page .hf-section-head .hf-bar-right { flex-wrap: wrap; }
+}

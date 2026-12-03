@@ -15,7 +15,6 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { authApi } from '../api';
 import { extractErrorMessage, LOGOUT_REASON_KEY } from '../api/client';
 import { useAuthStore } from '../stores/auth';
-import { LoginDecor } from './LoginDecor';
 import '../styles/login.css';
 
 /**
@@ -137,7 +136,6 @@ export function LoginPage() {
 
   return (
     <div className="login-page">
-      <LoginDecor />
 
       <main className="login-main">
         <section className="login-card" aria-labelledby="login-title">
@@ -147,7 +145,7 @@ export function LoginPage() {
             </div>
             <h1 id="login-title">HireFlow 招聘</h1>
             <p>
-              每一位候选人，都在<em>同一条流水线</em>上
+              管理职位、候选人、面试与录用
             </p>
           </header>
 
