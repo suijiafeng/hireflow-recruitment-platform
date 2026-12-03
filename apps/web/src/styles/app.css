@@ -3068,9 +3068,7 @@
 .hf-kpi-unit,
 .hf-muted { color: #62666d; }
 
-@media (max-width: 1023px) {
-  .hf-settings-page .hf-cols--flush { flex-direction: column; overflow-y: auto; }
-  .hf-settings-page .hf-cols--flush > * { flex: none; }
+@media (max-width: 767px) {
   .hf-settings-page .hf-subnav {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3089,6 +3087,10 @@
     padding: 8px 4px;
     font-size: var(--fs-sm);
   }
+}
+
+/* 平板保留左侧导航，仅让设置内容的页头换行。 */
+@media (max-width: 1023px) {
   .hf-settings-page .hf-section-head { flex-wrap: wrap; gap: 12px; }
   .hf-settings-page .hf-section-head > .u-flex-gap-12 {
     width: 100%;
