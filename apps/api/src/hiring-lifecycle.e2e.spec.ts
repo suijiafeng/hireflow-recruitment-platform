@@ -114,7 +114,14 @@ describe('招聘生命周期边界 e2e', () => {
         false,
       ),
     );
+    const before = expectOk(await t.call('GET', '/analytics/todos')).body;
+    const active = expectOk(await t.call('GET', `/analytics/funnel/${f.jobId}`)).body;
+    expect(active.inFlow).toBe(1);
     await reject(f.applicationId);
+    const after = expectOk(await t.call('GET', '/analytics/todos')).body;
+    expect(after.onboardingReady).toBe(before.onboardingReady - 1);
+    expect(after.onboardingInProgress).toBe(before.onboardingInProgress - 1);
+    expect(expectOk(await t.call('GET', `/analytics/funnel/${f.jobId}`)).body.inFlow).toBe(0);
     const ob = await t.prisma.onboarding.findUniqueOrThrow({
       where: { applicationId: f.applicationId },
     });
@@ -132,6 +139,42 @@ describe('招聘生命周期边界 e2e', () => {
     await reject(f.applicationId);
     const list = expectOk(await t.call('GET', '/offers')).body;
     expect(list.find((x: { id: string }) => x.id === o.id)?.application.status).toBe('REJECTED');
+  });
+
+  it('Offer 待办与列表在续期、过期和淘汰后仍逐项相符', async () => {
+    const f = await createApplication(t, 'Offer跟进', 'follow-up@example.test');
+    const offer = await offerFor(f.applicationId);
+    const check = async (expected: boolean) => {
+      const todos = expectOk(await t.call('GET', '/analytics/todos')).body;
+      const rows = expectOk(await t.call('GET', '/offers?tab=due')).body as { id: string }[];
+      expect(todos.offersDue).toBe(rows.length);
+      expect(rows.some((row) => row.id === offer.id)).toBe(expected);
+    };
+    for (const [deltaHours, extendedOnce, expected] of [
+      [48, false, false], [12, true, true], [-2, true, false], [-2, false, true],
+    ] as const) {
+      await t.prisma.offer.update({
+        where: { id: offer.id },
+        data: { status: 'SENT', expiresAt: new Date(Date.now() + deltaHours * 3_600_000), extendedOnce },
+      });
+      await check(expected);
+    }
+    await reject(f.applicationId);
+    await check(false);
+  });
+
+  it('本月入职以北京时间月初为界，忽略未来留痕', async () => {
+    const read = async () => expectOk(await t.call('GET', '/analytics/trend')).body.hiredThisMonth;
+    const before = await read();
+    const local = new Date(Date.now() + 8 * 3_600_000);
+    const monthStart = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), 1) - 8 * 3_600_000;
+    const instants = [monthStart - 1, monthStart, Date.now() + 86_400_000];
+    await t.prisma.activityLog.createMany({
+      data: instants.map((instant, i) => ({
+        action: 'onboarding.completed', entityType: 'Application', entityId: `month-test-${i}`, createdAt: new Date(instant),
+      })),
+    });
+    expect(await read()).toBe(before + 1);
   });
 
   it('阶段回退、版本冲突、重复投递保留原状态', async () => {

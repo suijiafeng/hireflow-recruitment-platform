@@ -327,12 +327,17 @@ export class ApplicationsService {
     if (!job) throw new NotFoundException('职位不存在');
     // 已离场人数：看板上一张卡都没有时，用它区分「真的还没招过人」和「招过但都淘汰了」，
     // 否则一个收了 11 份简历全部淘汰的职位会被空态文案说成「还没有候选人」
-    const closedCount = await this.prisma.application.count({
-      where: { jobId, status: { in: ['REJECTED', 'WITHDRAWN'] } },
-    });
+    const now = new Date();
+    const [closedCount, recentApplications] = await Promise.all([
+      this.prisma.application.count({ where: { jobId, status: { in: ['REJECTED', 'WITHDRAWN'] } } }),
+      this.prisma.application.count({
+        where: { jobId, createdAt: { gt: new Date(now.getTime() - 7 * 86_400_000), lte: now } },
+      }),
+    ]);
     return {
       job: { id: job.id, title: job.title, status: job.status },
       closedCount,
+      recentApplications,
       columns: job.stages.map((stage) => ({
         stage: { id: stage.id, name: stage.name, kind: stage.kind, order: stage.order },
         applications: stage.applications.map(({ interviews, ...card }) => ({

@@ -126,7 +126,7 @@ async function seedDemoData(techDeptId: string, productDeptId: string) {
     { name: '裴予安', email: 'pei.yuan@foxmail.com', phone: '18621570483', source: 'BOSS直聘', tags: ['Python', '数据工程'], matchScore: 74, stage: '简历初筛' },
     { name: '唐小满', email: 'tangxiaoman@163.com', phone: '13764289015', source: '官网投递', tags: ['Node.js', 'React', '全栈'], matchScore: 79, stage: '简历初筛' },
     { name: '韩叙', email: 'hanxu@outlook.com', phone: '15000831746', source: '猎头推荐', tags: ['Java', '分布式', '带团队'], matchScore: 90, stage: 'Offer' },
-    { name: '程一楠', email: 'cheng.yinan@qq.com', phone: '18817562094', source: '人才库唤醒', tags: ['Vue', '小程序'], matchScore: 68, stage: '待入职' },
+    { name: '程一楠', email: 'cheng.yinan@qq.com', phone: '18817562094', source: '人才库唤醒', tags: ['Vue', '小程序'], matchScore: 68, stage: 'Offer' },
   ];
   const productCandidates: DemoCandidate[] = [
     { name: '宋以安', email: 'song.yian@163.com', phone: '13916284750', source: 'BOSS直聘', tags: ['B端产品', '数据分析'], matchScore: 86, stage: '一面' },
@@ -322,7 +322,7 @@ interface HistoryCandidate {
   /** 投递距今天数 */
   appliedDaysAgo: number;
   /** ACTIVE 停在哪个阶段；HIRED/REJECTED 为终态 */
-  outcome: 'HIRED' | 'REJECTED' | 'ACTIVE';
+  outcome: 'HIRED' | 'REJECTED' | 'WITHDRAWN' | 'ACTIVE';
   stage: string;
   /** HIRED 专用：入职闭环距今天数（TTH = applied - completed） */
   hiredDaysAgo?: number;
@@ -582,23 +582,23 @@ async function seedExtendedDemo() {
     { name: '郭强', email: 'guoqiang@example.com', source: '官网投递', tags: ['jQuery'], matchScore: 45, appliedDaysAgo: 280, outcome: 'REJECTED', stage: '简历初筛', rejectReason: '技术栈不符' },
   ];
   const qaHistory: HistoryCandidate[] = [
-    { name: '何露', email: 'helu@example.com', source: '猎头推荐', tags: ['自动化测试', 'Playwright'], matchScore: 89, appliedDaysAgo: 140, outcome: 'HIRED', stage: '已入职', hiredDaysAgo: 96 },
-    { name: '许诺', email: 'xunuo@example.com', source: 'BOSS直聘', tags: ['接口测试', 'Postman'], matchScore: 76, appliedDaysAgo: 120, outcome: 'REJECTED', stage: '二面', rejectReason: '薪资预期不匹配' },
-    { name: '邓超', email: 'dengchao@example.com', source: '猎聘', tags: ['性能测试', 'JMeter'], matchScore: 82, appliedDaysAgo: 45, outcome: 'ACTIVE', stage: '二面', stageEnteredDaysAgo: 12 },
-    { name: '曹阳', email: 'caoyang@example.com', source: '内推', tags: ['测试开发', 'Python'], matchScore: 80, appliedDaysAgo: 28, outcome: 'ACTIVE', stage: '一面', stageEnteredDaysAgo: 9 },
+    { name: '何露', email: 'helu@example.com', source: '猎头推荐', tags: ['自动化测试', 'Playwright'], matchScore: 89, appliedDaysAgo: 140, outcome: 'ACTIVE', stage: '待入职', stageEnteredDaysAgo: 107 },
+    { name: '许诺', email: 'xunuo@example.com', source: 'BOSS直聘', tags: ['接口测试', 'Postman'], matchScore: 76, appliedDaysAgo: 120, outcome: 'WITHDRAWN', stage: 'Offer', stageEnteredDaysAgo: 105, rejectReason: '薪资未达预期' },
+    { name: '邓超', email: 'dengchao@example.com', source: '猎聘', tags: ['性能测试', 'JMeter'], matchScore: 82, appliedDaysAgo: 45, outcome: 'ACTIVE', stage: 'Offer', stageEnteredDaysAgo: 3 },
+    { name: '曹阳', email: 'caoyang@example.com', source: '内推', tags: ['测试开发', 'Python'], matchScore: 80, appliedDaysAgo: 28, outcome: 'ACTIVE', stage: 'Offer', stageEnteredDaysAgo: 4 },
     { name: '袁媛', email: 'yuanyuan@example.com', source: '官网投递', tags: ['手工测试'], matchScore: 58, appliedDaysAgo: 26, outcome: 'ACTIVE', stage: '简历初筛', stageEnteredDaysAgo: 22 },
   ];
   const dataHistory: HistoryCandidate[] = [
     { name: '范磊', email: 'fanlei@example.com', source: '猎聘', tags: ['SQL', 'Python', 'BI'], matchScore: 88, appliedDaysAgo: 88, outcome: 'HIRED', stage: '已入职', hiredDaysAgo: 42 },
     { name: '石磊', email: 'shilei@example.com', source: 'BOSS直聘', tags: ['数据仓库', 'dbt'], matchScore: 79, appliedDaysAgo: 70, outcome: 'REJECTED', stage: 'Offer', rejectReason: '候选人接受了其他 Offer' },
-    { name: '田甜', email: 'tiantian@example.com', source: '人才库唤醒', tags: ['数据分析', 'Tableau'], matchScore: 73, appliedDaysAgo: 55, outcome: 'ACTIVE', stage: '一面', stageEnteredDaysAgo: 18 },
+    { name: '田甜', email: 'tiantian@example.com', source: '人才库唤醒', tags: ['数据分析', 'Tableau'], matchScore: 73, appliedDaysAgo: 55, outcome: 'ACTIVE', stage: 'Offer', stageEnteredDaysAgo: 30 },
   ];
   const uiHistory: HistoryCandidate[] = [
-    { name: '汪静', email: 'wangjing@example.com', source: '猎头推荐', tags: ['Figma', 'B端设计', '设计系统'], matchScore: 93, appliedDaysAgo: 50, outcome: 'HIRED', stage: '已入职', hiredDaysAgo: 18 },
-    { name: '方圆', email: 'fangyuan@example.com', source: 'BOSS直聘', tags: ['交互设计', '用户研究'], matchScore: 85, appliedDaysAgo: 40, outcome: 'ACTIVE', stage: 'Offer', stageEnteredDaysAgo: 6 },
+    { name: '汪静', email: 'wangjing@example.com', source: '猎头推荐', tags: ['Figma', 'B端设计', '设计系统'], matchScore: 93, appliedDaysAgo: 50, outcome: 'ACTIVE', stage: '待入职', stageEnteredDaysAgo: 21 },
+    { name: '方圆', email: 'fangyuan@example.com', source: 'BOSS直聘', tags: ['交互设计', '用户研究'], matchScore: 85, appliedDaysAgo: 40, outcome: 'ACTIVE', stage: 'Offer', stageEnteredDaysAgo: 5 },
     { name: '崔莹', email: 'cuiying@example.com', source: '拉勾', tags: ['视觉设计', 'C端'], matchScore: 71, appliedDaysAgo: 35, outcome: 'ACTIVE', stage: '二面', stageEnteredDaysAgo: 15 },
     { name: '龙飞', email: 'longfei@example.com', source: '官网投递', tags: ['插画', '品牌设计'], matchScore: 55, appliedDaysAgo: 33, outcome: 'REJECTED', stage: '简历初筛', rejectReason: '方向不匹配' },
-    { name: '秦月', email: 'qinyue@example.com', source: '内推', tags: ['Figma', '动效'], matchScore: 81, appliedDaysAgo: 20, outcome: 'ACTIVE', stage: '一面', stageEnteredDaysAgo: 8 },
+    { name: '秦月', email: 'qinyue@example.com', source: '内推', tags: ['Figma', '动效'], matchScore: 81, appliedDaysAgo: 20, outcome: 'ACTIVE', stage: 'Offer', stageEnteredDaysAgo: 6 },
   ];
   const marketingHistory: HistoryCandidate[] = [
     { name: '严欣', email: 'yanxin@example.com', source: 'BOSS直聘', tags: ['内容运营', '社媒'], matchScore: 84, appliedDaysAgo: 20, outcome: 'ACTIVE', stage: '二面', stageEnteredDaysAgo: 4 },
@@ -607,7 +607,7 @@ async function seedExtendedDemo() {
     { name: '姚琳', email: 'yaolin@example.com', source: '官网投递', tags: ['市场分析'], matchScore: 60, appliedDaysAgo: 12, outcome: 'REJECTED', stage: '简历初筛', rejectReason: '经验年限不足' },
   ];
 
-  const placed: Record<string, { application: { id: string; jobId: string; status: string }; candidate: { id: string; name: string } }> = {};
+  const placed: Record<string, { application: { id: string; jobId: string; status: string; stageEnteredAt: Date }; candidate: { id: string; name: string } }> = {};
   const batches: Array<[typeof frontendJob, HistoryCandidate[]]> = [
     [frontendJob, frontendHistory],
     [qaJob, qaHistory],
@@ -729,7 +729,7 @@ async function seedExtendedDemo() {
         applicationId: target.application.id,
         salary: { base: o.base, bonusMonths: o.bonusMonths, note: null },
         grade: o.grade,
-        // 发起后约一个月入职：已在职的人按历史日期，待入职的人落在未来
+        // 预计入职日取发起后约一个月。
         startDate: daysAgo(o.daysAgo - 30, 12),
         status: o.status,
         sentAt: sent ? createdAt : null,
@@ -742,12 +742,14 @@ async function seedExtendedDemo() {
         updatedAt: createdAt,
       },
     });
-    if (!o.decision && target.application.status === 'ACTIVE') {
-      // 真实流程里发 Offer 会把卡片推进到「录用」列，示例数据保持一致
-      const offerStage = await prisma.pipelineStage.findFirst({ where: { jobId: target.application.jobId, kind: StageKind.OFFER } });
-      if (offerStage) {
-        await prisma.application.update({ where: { id: target.application.id }, data: { stageId: offerStage.id } });
-      }
+    if (o.decision === 'DECLINED' && o.decisionReason) {
+      await prisma.activityLog.create({
+        data: {
+          actorId: hr.id, actorName: hr.name, entityType: 'Application', entityId: target.application.id,
+          action: ACTIVITY_ACTIONS.APPLICATION_WITHDRAWN, payload: { reason: o.decisionReason },
+          createdAt: daysAgo(o.daysAgo - 3),
+        },
+      });
     }
     if (sent && !o.decision) {
       // 候选人门户链接挂在应聘记录上：随机令牌（演示站公开，可推算的令牌等于开放门户），
@@ -772,9 +774,9 @@ async function seedExtendedDemo() {
 
   // ---- 入职单：1 资料待补 + 1 资料齐全待确认 + 1 已入职 ----
   const onboardingPlan: Array<{ email: string; status: 'IN_PROGRESS' | 'COMPLETED'; infoDone: boolean; signed: boolean; daysAgo: number }> = [
-    { email: 'wangjing@example.com', status: 'IN_PROGRESS', infoDone: false, signed: false, daysAgo: 20 },
-    { email: 'helu@example.com', status: 'IN_PROGRESS', infoDone: true, signed: true, daysAgo: 100 },
-    { email: 'fanlei@example.com', status: 'COMPLETED', infoDone: true, signed: true, daysAgo: 50 },
+    { email: 'wangjing@example.com', status: 'IN_PROGRESS', infoDone: false, signed: false, daysAgo: 21 },
+    { email: 'helu@example.com', status: 'IN_PROGRESS', infoDone: true, signed: true, daysAgo: 107 },
+    { email: 'fanlei@example.com', status: 'COMPLETED', infoDone: true, signed: true, daysAgo: 52 },
   ];
   for (const ob of onboardingPlan) {
     const target = placed[ob.email];
@@ -796,7 +798,7 @@ async function seedExtendedDemo() {
             }
           : undefined,
         infoSubmittedAt: ob.infoDone ? infoAt : null,
-        completedAt: ob.status === 'COMPLETED' ? daysAgo(Math.max(ob.daysAgo - 5, 0)) : null,
+        completedAt: ob.status === 'COMPLETED' ? target.application.stageEnteredAt : null,
         createdAt,
         updatedAt: createdAt,
       },

@@ -1,5 +1,7 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ACTIVITY_ACTIONS, LEGACY_STAGE_KIND, PERMISSIONS, STAGE_KIND_LABEL, StageKind } from '@hireflow/shared';
+import { offerFollowUpWhere } from '../offers/offer-follow-up';
+import { CN_TZ_OFFSET_MS } from '../../common/portal';
 import { pendingScreeningWhere } from '../candidates/candidates.service';
 import { departmentScopeOf, inDepartmentScope } from '../../common/data-scope';
 import type { JwtUser } from '../../common/decorators/current-user.decorator';
@@ -29,7 +31,8 @@ export class AnalyticsService {
     const now = new Date();
     // 用人经理（本部门）：各计数与对应列表页同口径，只算本部门职位
     const dept = this.deptScopeOf(user);
-    const appScope = dept ? { application: { job: { departmentId: { in: dept } } } } : {};
+    const jobScope = dept ? { job: { departmentId: { in: dept } } } : {};
+    const appScope = { application: { status: 'ACTIVE', ...jobScope } } as const;
     // 待处理新简历：按人计（与候选人列表「待初筛」筛选同口径，点进去看到的人数一致）；
     // 无 job:read 的角色如 IT/新员工不该看到这个数字
     const newResumes = user.permissions.includes(PERMISSIONS.JOB_READ)
@@ -38,8 +41,8 @@ export class AnalyticsService {
     // 我的待提交面评：我被指派、面试时间已过、且我尚未提交评价
     const myPendingEvaluations = await this.prisma.interview.count({
       where: {
-        status: { not: 'CANCELED' },
-        scheduledAt: { lte: now },
+        OR: [{ status: 'COMPLETED' }, { status: 'SCHEDULED', scheduledAt: { lte: now } }],
+        application: jobScope,
         interviewers: { some: { userId: user.sub } },
         evaluations: { none: { interviewerId: user.sub } },
       },
@@ -48,18 +51,7 @@ export class AnalyticsService {
     const canInitiate = user.permissions.includes(PERMISSIONS.OFFER_INITIATE);
     const offersDue = canInitiate
       ? await this.prisma.offer.count({
-          where: {
-            ...appScope,
-            OR: [
-              { status: 'DRAFT' }, // 迁移前遗留的未发出 Offer
-              { status: 'EXPIRED', extendedOnce: false }, // 已失效可续期
-              {
-                status: 'SENT',
-                decision: null,
-                expiresAt: { lte: new Date(now.getTime() + 24 * 3600 * 1000) }, // 24h 内到期
-              },
-            ],
-          },
+          where: offerFollowUpWhere(now, dept),
         })
       : null;
     const canReadOnboarding = user.permissions.includes(PERMISSIONS.ONBOARDING_READ);
@@ -164,6 +156,7 @@ export class AnalyticsService {
 
     return {
       job: { id: job.id, title: job.title },
+      inFlow: apps.filter((app) => app.status === 'ACTIVE').length,
       stages: job.stages.map((stage, i) => ({
         id: stage.id,
         name: stage.name,
@@ -204,8 +197,10 @@ export class AnalyticsService {
     const dept = this.deptScopeOf(user);
     const WEEK = 7 * 86_400_000;
     const now = new Date();
-    const dayOfWeek = (now.getDay() + 6) % 7; // 周一=0
-    const thisMonday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeek);
+    const local = new Date(now.getTime() + CN_TZ_OFFSET_MS);
+    const monthStart = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), 1) - CN_TZ_OFFSET_MS;
+    const dayOfWeek = (local.getUTCDay() + 6) % 7;
+    const thisMonday = new Date(monthStart + (local.getUTCDate() - 1 - dayOfWeek) * 86_400_000);
     const start = new Date(thisMonday.getTime() - (weeks - 1) * WEEK);
 
     // onboarding.completed 留痕的 entityId 是 Application id，部门收紧时先取本部门应聘 id 再回查留痕
@@ -219,21 +214,20 @@ export class AnalyticsService {
       : null;
     const [apps, completions] = await Promise.all([
       this.prisma.application.findMany({
-        where: { createdAt: { gte: start }, ...(dept ? { job: { departmentId: { in: dept } } } : {}) },
+        where: { createdAt: { gte: start, lte: now }, ...(dept ? { job: { departmentId: { in: dept } } } : {}) },
         select: { createdAt: true },
       }),
       this.prisma.activityLog.findMany({
         where: {
           action: 'onboarding.completed',
-          createdAt: { gte: start },
+          createdAt: { gte: new Date(Math.min(monthStart, start.getTime())), lte: now },
           ...(scopedAppIds ? { entityId: { in: scopedAppIds } } : {}),
         },
         select: { createdAt: true },
       }),
     ]);
 
-    const label = (d: Date) =>
-      `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const label = (d: Date) => new Date(d.getTime() + CN_TZ_OFFSET_MS).toISOString().slice(5, 10);
     const points = Array.from({ length: weeks }, (_, i) => ({
       week: label(new Date(start.getTime() + i * WEEK)),
       applied: 0,
@@ -242,8 +236,12 @@ export class AnalyticsService {
     const bucketOf = (d: Date) =>
       Math.min(weeks - 1, Math.max(0, Math.floor((d.getTime() - start.getTime()) / WEEK)));
     for (const a of apps) points[bucketOf(a.createdAt)].applied += 1;
-    for (const c of completions) points[bucketOf(c.createdAt)].hired += 1;
-    return { weeks, start: start.toISOString(), points };
+    let hiredThisMonth = 0;
+    for (const c of completions) {
+      if (c.createdAt >= start) points[bucketOf(c.createdAt)].hired += 1;
+      if (c.createdAt.getTime() >= monthStart) hiredThisMonth += 1;
+    }
+    return { weeks, start: start.toISOString(), points, hiredThisMonth };
   }
 
   /**

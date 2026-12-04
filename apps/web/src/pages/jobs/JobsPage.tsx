@@ -241,7 +241,7 @@ export function JobsPage() {
       width: 90,
       align: 'right',
       render: (_, job) => {
-        const n = job._count?.applications ?? 0;
+        const n = job.inFlow ?? 0;
         return n > 0 ? <span className="hf-secondary hf-td--num">{n}</span> : <span className="hf-faint">—</span>;
       },
     },
@@ -302,7 +302,7 @@ export function JobsPage() {
     { label: '草稿', value: summary?.draft ?? 0, unit: '个' },
     { label: 'HC 总量', value: summary?.headcount ?? 0, unit: '人' },
     { label: '已录用', value: summary?.hcUsed ?? 0, unit: '人' },
-    { label: '在流程候选人', value: summary?.inFlow ?? 0, unit: '人' },
+    { label: '流程中应聘', value: summary?.inFlow ?? 0, unit: '份' },
   ];
 
   return (

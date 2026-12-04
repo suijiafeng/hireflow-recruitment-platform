@@ -196,6 +196,7 @@ export const aiApi = {
 };
 
 export const offersApi = {
+  due: () => http.get<Offer[]>('/offers', { params: { tab: 'due' } }).then((r) => r.data),
   list: () => http.get<Offer[]>('/offers').then((r) => r.data),
   create: (data: {
     applicationId: string;

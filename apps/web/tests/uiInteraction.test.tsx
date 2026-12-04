@@ -101,7 +101,7 @@ describe('统一空状态', () => {
 });
 
 describe('大盘 / 看板默认职位', () => {
-  const job = (id: string, status: Job['status'], n: number) => ({ id, status, _count: { applications: n } }) as Job;
+  const job = (id: string, status: Job['status'], n: number) => ({ id, status, inFlow: n, _count: { applications: 50 } }) as Job;
 
   it('招聘中里流程人数最多的那个，而不是列表第一个有人的', () => {
     expect(pickDefaultJobId([job('pm', 'OPEN', 2), job('be', 'OPEN', 12), job('paused', 'PAUSED', 30)])).toBe('be');

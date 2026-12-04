@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PERMISSIONS } from '@hireflow/shared';
 import { CurrentUser, type JwtUser } from '../../common/decorators/current-user.decorator';
@@ -14,8 +14,8 @@ export class OffersController {
 
   @Get()
   @ApiOperation({ summary: 'Offer 列表（薪资按 salary:view 权限脱敏）' })
-  list(@CurrentUser() user: JwtUser) {
-    return this.offersService.list(user);
+  list(@CurrentUser() user: JwtUser, @Query('tab') tab?: string) {
+    return this.offersService.list(user, tab === 'due');
   }
 
   @Post()

@@ -659,11 +659,11 @@ export function PipelinePage() {
 
   // 控制栏概览：总在流程人数 / 本周新增 / 超 SLA 停留
   const allCards = boardQuery.data?.columns.flatMap((c) => c.applications) ?? [];
-  const weekAgo = dayjs().subtract(7, 'day');
+  const activeCards = allCards.filter((card) => card.status === 'ACTIVE');
   const summary = {
-    total: allCards.length,
-    fresh: allCards.filter((c) => dayjs(c.createdAt).isAfter(weekAgo)).length,
-    overdue: allCards.filter(isOverdue).length,
+    total: activeCards.length,
+    fresh: boardQuery.data?.recentApplications ?? 0,
+    overdue: activeCards.filter(isOverdue).length,
   };
   const maxCount = Math.max(...(boardQuery.data?.columns.map((c) => c.applications.length) ?? [0]), 1);
 
@@ -724,7 +724,7 @@ export function PipelinePage() {
                 </span>
                 <span className="sep" />
                 <span>
-                  本周新增 <b>{summary.fresh}</b>
+                  近七天新增 <b>{summary.fresh}</b>
                 </span>
                 {summary.overdue > 0 && (
                   <>

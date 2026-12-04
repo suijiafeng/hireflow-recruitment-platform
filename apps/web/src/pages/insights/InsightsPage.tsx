@@ -67,7 +67,7 @@ export function InsightsPage() {
       note: data?.tth.hiredCount ? `中位 · ${data.tth.hiredCount} 人样本` : '',
     },
     {
-      label: 'Offer 接受率',
+      label: '已发 Offer 接受率',
       value: data?.offer.acceptRate != null ? `${data.offer.acceptRate}%` : '—',
       unit: '',
       note: data?.offer.sent ? `${data.offer.accepted} / ${data.offer.sent}` : '',
@@ -110,7 +110,7 @@ export function InsightsPage() {
       ['口径', '起算时间', s.since ? dayjs(s.since).format('YYYY-MM-DD') : '不限', '', ''],
       ['口径', '导出时间', dayjs().format('YYYY-MM-DD HH:mm'), '', ''],
       ['总览', 'TTH 中位（天）', n(data.tth.medianDays), `${data.tth.hiredCount} 人样本`, ''],
-      ['总览', 'Offer 接受率(%)', n(data.offer.acceptRate), `${data.offer.accepted}/${data.offer.sent}`, ''],
+      ['总览', '已发 Offer 接受率(%)', n(data.offer.acceptRate), `${data.offer.accepted}/${data.offer.sent}`, ''],
       ['总览', '毁约率(%)', n(data.offer.renegeRate), `${data.offer.renegeCount} 人`, ''],
       ['总览', '面评通过率基线(%)', n(data.overallPassRate), '', ''],
       ...data.channels.map((c) => [

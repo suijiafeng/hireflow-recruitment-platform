@@ -9,7 +9,7 @@ import type { Offer } from '../src/api/types';
 import { OffersPage } from '../src/pages/offers/OffersPage';
 import { useAuthStore } from '../src/stores/auth';
 
-vi.mock('../src/api', () => ({ offersApi: { list: vi.fn(), send: vi.fn(), extend: vi.fn() } }));
+vi.mock('../src/api', () => ({ offersApi: { list: vi.fn(), due: vi.fn(), send: vi.fn(), extend: vi.fn() } }));
 vi.mock('../src/hooks/usePortalLink', () => ({ useCopyPortalLink: () => vi.fn() }));
 vi.mock('../src/components/CandidateDetailDrawer', () => ({ CandidateDetailDrawer: () => null }));
 const ended = {
@@ -65,4 +65,17 @@ it('旧 Offer 归入结束记录，不再给续期或复制链接入口', async 
   expect(await screen.findByText('应聘已结束')).toBeTruthy();
   expect(screen.queryByRole('button', { name: '续期' })).toBeNull();
   expect(screen.queryByRole('button', { name: '复制链接' })).toBeNull();
+});
+
+it('大盘的跟进链接只展示待跟进接口返回的记录', async () => {
+  const active = {
+    ...ended, id: 'draft', status: 'DRAFT' as Offer['status'],
+    application: { ...ended.application, status: 'ACTIVE' as Offer['application']['status'],
+      candidate: { ...ended.application.candidate, name: '待发送候选人' } },
+  };
+  vi.mocked(offersApi.list).mockResolvedValue([ended, active]);
+  vi.mocked(offersApi.due).mockResolvedValue([active]);
+  setup('/offers?tab=due');
+  expect(await screen.findByText('待发送候选人')).toBeTruthy();
+  expect(screen.queryByText('结束候选人')).toBeNull();
 });

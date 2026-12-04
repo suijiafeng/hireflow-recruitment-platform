@@ -173,7 +173,7 @@ function FunnelBody({
 const TODO_META = [
   { key: 'newResumes' as const, label: '待处理新简历', link: '/candidates?stage=screening' },
   { key: 'myPendingEvaluations' as const, label: '我的待提交面评', link: '/interviews?tab=mine' },
-  { key: 'offersDue' as const, label: 'Offer 到期待处理', link: '/offers?tab=reply' },
+  { key: 'offersDue' as const, label: '待跟进 Offer', link: '/offers?tab=due' },
   { key: 'onboardingInProgress' as const, label: '入职中', link: '/onboarding' },
   { key: 'onboardingReady' as const, label: '资料已齐待确认入职', link: '/onboarding?tab=ready' },
 ];
@@ -238,22 +238,17 @@ export function DashboardPage() {
   const maxReached = Math.max(...stages.map((s) => s.reached), 1);
   const points = trendQuery.data?.points ?? [];
 
-  /**
-   * KPI 条：前两项曾经都是错的口径——
-   * 「在招职位」拿的是职位列表 total（含 DRAFT/PAUSED/CLOSED），改用 overview.openJobs；
-   * 「在流程候选人」求和的是选中职位的漏斗，是单职位口径，标签补上「本职位」讲清楚范围。
-   */
-  // 「待处理待办」曾经只取了新简历一项，和标签不符；改为待办条里所有可见项之和
-  const todoTotal = Object.values(todosQuery.data ?? {}).reduce<number>((sum, v) => sum + (typeof v === 'number' ? v : 0), 0);
-  // 漏斗还没读到时不要把「在流程」画成 0：0 是该职位真的没有人，和「还没选中职位」不是一回事
-  const inFlow = funnelQuery.isSuccess ? stages.reduce((sum, s) => sum + s.current, 0) : null;
-  // scope：同一排指标口径不同（全部职位 vs 当前选中职位），在标签下注明，避免把两种数字放在一起比
+  const todos = todosQuery.data;
+  // 资料已齐是入职中的子集，同一张入职单只算一次。
+  const todoTotal = todos && (todos.newResumes ?? 0) + todos.myPendingEvaluations +
+    (todos.offersDue ?? 0) + (todos.onboardingInProgress ?? todos.onboardingReady ?? 0);
+  const inFlow = funnelQuery.data?.inFlow;
   const kpis = [
-    { label: '在招职位', scope: '全部职位', value: overviewQuery.data?.openJobs ?? 0, unit: '个' },
+    { label: '在招职位', scope: '全部职位', value: overviewQuery.data?.openJobs ?? '—', unit: '个' },
     { label: '在流程', scope: '当前职位', value: inFlow ?? '—', unit: inFlow == null ? '' : '人' },
-    { label: '本周新增投递', scope: '全部职位', value: points[points.length - 1]?.applied ?? 0, unit: '份' },
-    { label: '本月入职', scope: '全部职位', value: points.slice(-4).reduce((sum, p) => sum + p.hired, 0), unit: '人' },
-    { label: '待处理待办', scope: '我的', value: todoTotal, unit: '项' },
+    { label: '本周新增投递', scope: '全部职位', value: points[points.length - 1]?.applied ?? '—', unit: '份' },
+    { label: '本月入职', scope: '全部职位', value: trendQuery.data?.hiredThisMonth ?? '—', unit: '人' },
+    { label: '待处理待办', scope: '我的', value: todoTotal ?? '—', unit: '项' },
   ];
 
   const jobOptions = jobsQuery.data?.items.map((j) => ({
@@ -307,7 +302,13 @@ export function DashboardPage() {
           </span>
         </div>
         <span className="u-flex-gap-8">
-          <Button icon={<ReloadOutlined />} onClick={() => void funnelQuery.refetch()} loading={funnelQuery.isFetching}>
+          <Button icon={<ReloadOutlined />} onClick={() => {
+            void overviewQuery.refetch();
+            void jobsQuery.refetch();
+            void todosQuery.refetch();
+            void trendQuery.refetch();
+            if (jobId) void funnelQuery.refetch();
+          }} loading={overviewQuery.isFetching || funnelQuery.isFetching || trendQuery.isFetching || todosQuery.isFetching || jobsQuery.isFetching}>
             刷新
           </Button>
           <Button type="primary" disabled={!funnelQuery.data} onClick={exportReport}>

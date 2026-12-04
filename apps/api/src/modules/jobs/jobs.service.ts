@@ -90,7 +90,7 @@ export class JobsService {
           OR: [{ status: 'HIRED' }, { status: 'ACTIVE', offer: { decision: 'ACCEPTED' } }],
         },
       }),
-      this.prisma.application.count({ where: { job: summaryWhere } }),
+      this.prisma.application.count({ where: { job: summaryWhere, status: 'ACTIVE' } }),
     ]);
     // HC 占用：已入职 + 已接受 Offer 的在途者（行内进度条仍按本页职位算）
     const usage = items.length
@@ -103,6 +103,14 @@ export class JobsService {
           _count: { _all: true },
         })
       : [];
+    const activeCounts = items.length
+      ? await this.prisma.application.groupBy({
+          by: ['jobId'],
+          where: { jobId: { in: items.map((job) => job.id) }, status: 'ACTIVE' },
+          _count: { _all: true },
+        })
+      : [];
+    const activeByJob = new Map(activeCounts.map((row) => [row.jobId, row._count._all]));
     const usageMap = new Map(usage.map((u) => [u.jobId, u._count._all]));
     const summary = {
       open,
@@ -116,7 +124,7 @@ export class JobsService {
       page,
       pageSize,
       summary,
-      items: items.map((job) => ({ ...job, hcUsed: usageMap.get(job.id) ?? 0 })),
+      items: items.map((job) => ({ ...job, hcUsed: usageMap.get(job.id) ?? 0, inFlow: activeByJob.get(job.id) ?? 0 })),
     };
   }
 

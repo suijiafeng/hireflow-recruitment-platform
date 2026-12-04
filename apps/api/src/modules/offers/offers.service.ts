@@ -31,6 +31,7 @@ import { ApplicationsService } from '../applications/applications.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { OnboardingService } from '../onboarding/onboarding.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { offerFollowUpWhere } from './offer-follow-up';
 import { CreateOfferDto, RespondDto } from './dto/create-offer.dto';
 
 const OFFER_INCLUDE = {
@@ -91,12 +92,13 @@ export class OffersService {
     if (!ok) throw new ForbiddenException('无权查看 Offer 数据');
   }
 
-  async list(user: JwtUser) {
+  async list(user: JwtUser, dueOnly = false) {
     this.ensureCanRead(user);
     // 数据行级权限：用人经理仅本部门职位的 Offer
     const deptScope = departmentScopeOf(user);
+    const scope = deptScope ? { application: { job: { departmentId: { in: deptScope } } } } : {};
     const offers = await this.prisma.offer.findMany({
-      where: deptScope ? { application: { job: { departmentId: { in: deptScope } } } } : undefined,
+      where: dueOnly ? offerFollowUpWhere(new Date(), deptScope) : scope,
       include: OFFER_INCLUDE,
       orderBy: { updatedAt: 'desc' },
     });

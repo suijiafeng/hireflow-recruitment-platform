@@ -69,6 +69,7 @@ export interface Job {
   _count?: { applications: number };
   /** 已入职 + 已接受 Offer 的在途人数 */
   hcUsed?: number;
+  inFlow?: number;
   createdAt: string;
 }
 
@@ -304,6 +305,7 @@ export interface FunnelStage {
 }
 
 export interface FunnelData {
+  inFlow: number;
   job: { id: string; title: string };
   stages: FunnelStage[];
 }
@@ -507,6 +509,7 @@ export interface BoardColumn {
 
 /** 近 N 周投递/入职趋势（大盘折线图） */
 export interface TrendData {
+  hiredThisMonth: number;
   weeks: number;
   start: string;
   points: Array<{ week: string; applied: number; hired: number }>;
@@ -613,5 +616,6 @@ export interface BoardData {
   job: { id: string; title: string; status: JobStatus };
   /** 已淘汰/撤回的应聘数（不进看板列，仅用于区分空态文案） */
   closedCount: number;
+  recentApplications: number;
   columns: BoardColumn[];
 }

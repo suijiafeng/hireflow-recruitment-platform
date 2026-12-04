@@ -193,6 +193,8 @@ describe('职位与应聘数据范围及对比参数回归', () => {
     await prisma.job.update({ where: { id: 'foreign' }, data: { status: 'OPEN', headcount: 9 } });
     await prisma.application.update({ where: { id: 'application-root' }, data: { status: 'HIRED' } });
 
+    await prisma.application.update({ where: { id: 'application-child' }, data: { status: 'ACTIVE' } });
+
     const get = (path: string) => fetch(`${base}${path}`).then((response) => response.json());
     const page = await get('/jobs?page=1&pageSize=1');
     expect(page.total).toBe(2);
@@ -202,12 +204,12 @@ describe('职位与应聘数据范围及对比参数回归', () => {
       draft: 1,
       headcount: 5,
       hcUsed: 1,
-      inFlow: 3,
+      inFlow: 1,
     });
 
     const openOnly = await get('/jobs?page=1&pageSize=1&status=OPEN');
     expect(openOnly.total).toBe(1);
-    expect(openOnly.items[0].status).toBe('OPEN');
+    expect(openOnly.items[0]).toMatchObject({ status: 'OPEN', inFlow: 0, _count: { applications: 2 } });
     expect(openOnly.summary).toEqual(page.summary);
 
     const childOnly = await get('/jobs?departmentId=dept-child');

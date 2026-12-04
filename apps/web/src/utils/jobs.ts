@@ -1,6 +1,6 @@
 import type { Job } from '../api/types';
 
-const inFlow = (j: Job) => j._count?.applications ?? 0;
+const inFlow = (j: Job) => j.inFlow ?? 0;
 
 /**
  * 大盘/看板打开时默认选哪个职位：招聘中、流程人数最多的那个。

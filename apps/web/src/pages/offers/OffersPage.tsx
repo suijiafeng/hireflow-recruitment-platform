@@ -35,7 +35,7 @@ export function OffersPage() {
   const queryClient = useQueryClient();
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const [declineTarget, setDeclineTarget] = useState<Offer | null>(null);
-  const [rawFilter, setFilter] = useUrlState<'all' | 'reply'>('tab', 'all');
+  const [rawFilter, setFilter] = useUrlState<'all' | 'reply' | 'due'>('tab', 'all');
   /** 通知 / 待办深链接 ?focus=<offerId>：滚动到该行并高亮，不用在长列表里找 */
   const [params] = useUrlParams();
   const focusId = params.get('focus');
@@ -58,7 +58,9 @@ export function OffersPage() {
 
   const copyPortalLink = useCopyPortalLink(invalidate);
   // 旧链接 tab=approve（审批已下线）回落到全部
-  const filter = rawFilter === 'reply' ? 'reply' : 'all';
+  const filter = rawFilter === 'reply' || rawFilter === 'due' ? rawFilter : 'all';
+  const dueQuery = useQuery({ queryKey: ['offers', 'due'], queryFn: offersApi.due, enabled: filter === 'due' });
+  const listQuery = filter === 'due' ? dueQuery : offersQuery;
   const canInitiate = hasPermission(PERMISSIONS.OFFER_INITIATE);
   const canViewSalary = hasPermission(PERMISSIONS.SALARY_VIEW);
   const canReadCandidate = hasPermission(PERMISSIONS.CANDIDATE_READ);
@@ -68,7 +70,9 @@ export function OffersPage() {
   const all = offersQuery.data ?? [];
   /** 分组键：已答复的按 decision 归组，其余按状态 */
   const groupKey = (o: Offer) => o.application.status === 'REJECTED' || (o.application.status === 'WITHDRAWN' && !o.decision) ? 'CLOSED' : o.decision ?? o.status;
-  const visible = all.filter((o) => (filter === 'reply' ? o.application.status === 'ACTIVE' && o.status === 'SENT' && !o.decision : true));
+  const visible = filter === 'reply'
+    ? all.filter((o) => o.application.status === 'ACTIVE' && o.status === 'SENT' && !o.decision)
+    : listQuery.data ?? [];
 
   const toReply = all.filter((o) => o.application.status === 'ACTIVE' && o.status === 'SENT' && !o.decision).length;
   const expired = all.filter((o) => o.application.status === 'ACTIVE' && o.status === 'EXPIRED' && !o.decision).length;
@@ -82,7 +86,7 @@ export function OffersPage() {
     { label: '待答复', value: toReply, unit: '份' },
     { label: '超期未答复', value: expired, unit: '份' },
     { label: '已接受', value: accepted, unit: '份' },
-    { label: '接受率', value: answered ? `${Math.round((accepted / answered) * 100)}%` : '—', unit: '' },
+    { label: '已答复接受率', value: answered ? `${Math.round((accepted / answered) * 100)}%` : '—', unit: '' },
     {
       label: '平均月薪',
       value: canViewSalary && avgBase ? `¥${(Math.round(avgBase / 100) * 100).toLocaleString('zh-CN')}` : '—',
@@ -204,17 +208,17 @@ export function OffersPage() {
   // hooks 必须在任何 early return 之前：否则 403 走错误分支时 hook 数变化，整页崩溃
   const groupListRef = useSyncedTableScroll<HTMLDivElement>();
   // 深链接定位：数据到位后把目标行滚到视野中间（高亮样式见 .hf-row--deeplink）
-  const offersLoaded = Boolean(offersQuery.data);
+  const offersLoaded = Boolean(listQuery.data);
   useEffect(() => {
     if (!focusId || !offersLoaded) return;
     document.getElementById(`offer-${focusId}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [focusId, offersLoaded, filter]);
 
-  if (offersQuery.isError) {
+  if (offersQuery.isError || listQuery.isError) {
     return (
       <div className="hf-page">
         <div className="hf-body">
-          <QueryErrorResult error={offersQuery.error} />
+          <QueryErrorResult error={offersQuery.error ?? listQuery.error} />
         </div>
       </div>
     );
@@ -325,6 +329,14 @@ export function OffersPage() {
             >
               待答复
             </span>
+            {canInitiate && (
+              <span
+                className={filter === 'due' ? 'hf-seg--on' : undefined}
+                {...pressable(() => setFilter('due'), { role: 'radio', checked: filter === 'due' })}
+              >
+                待跟进
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -342,7 +354,7 @@ export function OffersPage() {
           ))}
         </div>
 
-        {offersQuery.isLoading ? (
+        {listQuery.isLoading ? (
           <div className="hf-state-block">
             <Spin />
           </div>

@@ -415,6 +415,7 @@ export class CopilotToolsService {
       headcount: j.headcount,
       hcUsed: j.hcUsed,
       applications: j._count.applications,
+      inFlow: j.inFlow,
     }));
     return { data: { total: page.total, summary: page.summary, items }, summary: `${page.total} 个职位` };
   }
@@ -426,7 +427,8 @@ export class CopilotToolsService {
     const columns = board.columns.map((col) => ({
       stage: col.stage.name,
       count: col.applications.length,
-      longestWaiting: [...col.applications]
+      longestWaiting: col.applications
+        .filter((a) => a.status === 'ACTIVE')
         .sort((a, b) => new Date(a.stageEnteredAt).getTime() - new Date(b.stageEnteredAt).getTime())
         .slice(0, 5)
         .map((a) => ({
@@ -437,7 +439,7 @@ export class CopilotToolsService {
           daysInStage: Math.floor((now - new Date(a.stageEnteredAt).getTime()) / 86_400_000),
         })),
     }));
-    const total = columns.reduce((s, c) => s + c.count, 0);
+    const total = board.columns.reduce((n, col) => n + col.applications.filter((card) => card.status === 'ACTIVE').length, 0);
     return { data: { job: board.job, closedCount: board.closedCount, columns }, summary: `${board.job.title} · 在途 ${total} 人` };
   }
 
