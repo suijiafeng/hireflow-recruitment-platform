@@ -150,6 +150,7 @@ function ApplicationBlock({
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const navigate = useNavigate();
   const active = application.status === 'ACTIVE';
+  const canReactivate = ['REJECTED', 'WITHDRAWN'].includes(application.status) && application.offer?.decision !== 'ACCEPTED';
   // 候选人拒绝 / 过期未续的 Offer 已终结，可以重新发起
   const liveOffer =
     application.offer && application.offer.decision !== 'DECLINED' && application.offer.status !== 'EXPIRED'
@@ -171,7 +172,7 @@ function ApplicationBlock({
           </span>
           {/* (candidateId, jobId) 唯一：本职位只可能有一条应聘记录，所以「重新激活」是把这条终态记录
               复活回首个阶段，而不是新建一条——历史面评/打分/淘汰原因都还挂在同一条时间轴上 */}
-          {hasPermission(PERMISSIONS.APPLICATION_CREATE) ? (
+          {canReactivate && (hasPermission(PERMISSIONS.APPLICATION_CREATE) ? (
             <Popconfirm
               title="重新激活该候选人？"
               description="该应聘记录将回到首个阶段重新开始；历史面评、匹配分与淘汰原因会保留在同一条时间轴上。"
@@ -185,7 +186,7 @@ function ApplicationBlock({
             <span className="hf-link--off" title="需要「加入职位流程」权限">
               重新激活
             </span>
-          )}
+          ))}
         </div>
       </div>
     );
@@ -882,7 +883,7 @@ export function CandidateDetailDrawer({ candidateId, onClose }: Props) {
             destroyOnHidden
           >
             <div className="hf-notice hf-notice--err u-mb-16">
-              <span>淘汰为终态、不可逆。误操作需通过「重新激活」生成新的应聘记录，历史面评不会带过去。</span>
+              <span>淘汰后将取消未完成面试。未生成入职合同的记录可重新激活，历史面评保留。</span>
             </div>
             <Form form={rejectForm} layout="vertical" onFinish={(values) => rejectMutation.mutate(values)}>
               <Form.Item

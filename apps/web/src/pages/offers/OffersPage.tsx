@@ -26,6 +26,7 @@ const GROUPS: Array<{ key: string; label: string; dot: string; tone: string }> =
   { key: 'SENT', label: '已发送 · 待答复', dot: 'hf-dot hf-dot--alert', tone: 'hf-state--warn' },
   { key: 'EXPIRED', label: '超期未答复', dot: 'hf-dot hf-dot--err', tone: 'hf-state--err' },
   { key: 'ACCEPTED', label: '已接受', dot: 'hf-dot hf-dot--ok', tone: 'hf-state--ok' },
+  { key: 'CLOSED', label: '应聘已结束', dot: 'hf-dot hf-dot--off', tone: 'hf-state--off' },
   { key: 'DECLINED', label: '已拒绝', dot: 'hf-dot hf-dot--off', tone: 'hf-state--off' },
 ];
 
@@ -66,11 +67,11 @@ export function OffersPage() {
 
   const all = offersQuery.data ?? [];
   /** 分组键：已答复的按 decision 归组，其余按状态 */
-  const groupKey = (o: Offer) => (o.decision ? o.decision : o.status);
-  const visible = all.filter((o) => (filter === 'reply' ? o.status === 'SENT' && !o.decision : true));
+  const groupKey = (o: Offer) => o.application.status === 'REJECTED' || (o.application.status === 'WITHDRAWN' && !o.decision) ? 'CLOSED' : o.decision ?? o.status;
+  const visible = all.filter((o) => (filter === 'reply' ? o.application.status === 'ACTIVE' && o.status === 'SENT' && !o.decision : true));
 
-  const toReply = all.filter((o) => o.status === 'SENT' && !o.decision).length;
-  const expired = all.filter((o) => o.status === 'EXPIRED' && !o.decision).length;
+  const toReply = all.filter((o) => o.application.status === 'ACTIVE' && o.status === 'SENT' && !o.decision).length;
+  const expired = all.filter((o) => o.application.status === 'ACTIVE' && o.status === 'EXPIRED' && !o.decision).length;
   const accepted = all.filter((o) => o.decision === 'ACCEPTED').length;
   const answered = accepted + all.filter((o) => o.decision === 'DECLINED').length;
   const avgBase =
@@ -118,6 +119,7 @@ export function OffersPage() {
    * 按「同一门控条件下的动作」分组展开，每个状态判断只写一次，避免同样的条件散在各处漂移。
    */
   const actionCell = (o: Offer) => {
+    if (o.application.status !== 'ACTIVE') return <span className="hf-faint">—</span>;
     const st = o.status;
     /** 已发出、还挂在候选人那边（含超期）：链接与续期都归这一组 */
     const outstanding = (st === 'SENT' || st === 'EXPIRED') && canInitiate;

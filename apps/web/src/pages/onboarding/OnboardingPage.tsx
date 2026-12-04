@@ -15,11 +15,13 @@ import { useDrawerParam, useUrlState } from '../../hooks/useUrlState';
 import { useAuthStore } from '../../stores/auth';
 import { pressable } from '../../utils/pressable';
 
-type Filter = 'active' | 'ready' | 'done';
+type Filter = 'active' | 'ready' | 'done' | 'closed';
 
 const infoDone = (o: Onboarding) => Boolean(o.infoSubmittedAt);
 const signed = (o: Onboarding) => o.contract?.signStatus === 'SIGNED';
-const ready = (o: Onboarding) => o.status !== 'COMPLETED' && infoDone(o) && signed(o);
+const active = (o: Onboarding) => o.application.status === 'ACTIVE' && o.status !== 'COMPLETED';
+const ready = (o: Onboarding) => active(o) && infoDone(o) && signed(o);
+const closed = (o: Onboarding) => ['REJECTED', 'WITHDRAWN'].includes(o.application.status);
 
 function Check({ ok, label }: { ok: boolean; label: string }) {
   return (
@@ -68,7 +70,7 @@ function DetailPanel({ id, onDone }: { id: string; onDone: () => void }) {
             {o.application.job.title} · {o.application.job.department.name}
           </span>
         </span>
-        {!done && canManage && (
+        {active(o) && canManage && (
           <span className="hf-link" {...pressable(() => void copyPortalLink(o.application.id))}>
             <LinkOutlined /> 复制候选人页链接
           </span>
@@ -102,6 +104,8 @@ function DetailPanel({ id, onDone }: { id: string; onDone: () => void }) {
         </span>
         {done ? (
           <span className="hf-state--ok hf-strong">已于 {dayjs(o.completedAt).format('YYYY-MM-DD')} 入职</span>
+        ) : closed(o) ? (
+          <span className="hf-faint">应聘已结束</span>
         ) : (
           canManage && (
             <Button
@@ -130,11 +134,11 @@ function DetailPanel({ id, onDone }: { id: string; onDone: () => void }) {
 export function OnboardingPage() {
   const [selected, openSelected, closeSelected] = useDrawerParam('onboarding');
   const [rawFilter, setFilter] = useUrlState<Filter>('tab', 'active');
-  const filter: Filter = rawFilter === 'ready' || rawFilter === 'done' ? rawFilter : 'active';
+  const filter: Filter = rawFilter === 'ready' || rawFilter === 'done' || rawFilter === 'closed' ? rawFilter : 'active';
   const listQuery = useQuery({ queryKey: ['onboardings'], queryFn: onboardingApi.list, retry: false });
   const all = listQuery.data ?? [];
   const visible = all.filter((o) =>
-    filter === 'done' ? o.status === 'COMPLETED' : filter === 'ready' ? ready(o) : o.status !== 'COMPLETED',
+    filter === 'done' ? o.status === 'COMPLETED' : filter === 'ready' ? ready(o) : filter === 'closed' ? closed(o) : active(o),
   );
 
   const columns: TableProps<Onboarding>['columns'] = [
@@ -173,6 +177,8 @@ export function OnboardingPage() {
             <span className="hf-dot hf-dot--ok" />
             已入职
           </span>
+        ) : closed(o) ? (
+          <span className="hf-faint">应聘已结束</span>
         ) : ready(o) ? (
           <span className="hf-state hf-state--warn">
             <span className="hf-dot hf-dot--alert" />
@@ -201,9 +207,9 @@ export function OnboardingPage() {
 
   const doneCount = all.filter((o) => o.status === 'COMPLETED').length;
   const kpis = [
-    { label: '进行中', value: all.length - doneCount, unit: '人' },
-    { label: '待填写信息', value: all.filter((o) => o.status !== 'COMPLETED' && !infoDone(o)).length, unit: '人' },
-    { label: '待确认合同', value: all.filter((o) => o.status !== 'COMPLETED' && !signed(o)).length, unit: '人' },
+    { label: '进行中', value: all.filter(active).length, unit: '人' },
+    { label: '待填写信息', value: all.filter((o) => active(o) && !infoDone(o)).length, unit: '人' },
+    { label: '待确认合同', value: all.filter((o) => active(o) && !signed(o)).length, unit: '人' },
     { label: '待确认入职', value: all.filter(ready).length, unit: '人' },
     { label: '已入职', value: doneCount, unit: '人' },
   ];
@@ -231,6 +237,7 @@ export function OnboardingPage() {
             {seg('active', '进行中')}
             {seg('ready', `待确认入职${all.filter(ready).length ? ` ${all.filter(ready).length}` : ''}`)}
             {seg('done', '已入职')}
+            {seg('closed', '应聘已结束')}
           </div>
         </div>
       </div>

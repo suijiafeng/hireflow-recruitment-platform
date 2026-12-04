@@ -13,7 +13,7 @@ describe('简历文字抽取', () => {
 
   // pdfjs 依赖动态 import，Jest 的 VM 沙箱跑不了：在独立 Node 进程里走同一个函数
   it('文字版 PDF 读出内容并识别联系方式', () => {
-    const out = execFileSync(process.execPath, [require.resolve('tsx/cli'), join(__dirname, '../../../scripts/check-pdf-extract.ts')], {
+    const out = execFileSync(process.execPath, ['--import', require.resolve('tsx'), join(__dirname, '../../../scripts/check-pdf-extract.ts')], {
       encoding: 'utf8',
       timeout: 60_000,
     });

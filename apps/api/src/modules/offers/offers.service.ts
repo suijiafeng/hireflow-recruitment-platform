@@ -5,11 +5,26 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ACTIVITY_ACTIONS, OFFER_DECLINE_REASONS, OFFER_VALID_BUSINESS_DAYS, PERMISSIONS, RoleCode, StageKind } from '@hireflow/shared';
+import {
+  ACTIVITY_ACTIONS,
+  OFFER_DECLINE_REASONS,
+  OFFER_VALID_BUSINESS_DAYS,
+  PERMISSIONS,
+  RoleCode,
+  StageKind,
+} from '@hireflow/shared';
+import { assertApplicationActive, lockActiveApplication } from '../../common/application-state';
 import { companyName } from '../../common/company';
 import { departmentScopeOf, inDepartmentScope } from '../../common/data-scope';
 import type { JwtUser } from '../../common/decorators/current-user.decorator';
-import { addBusinessDays, candidateActor, CN_TZ_OFFSET_MS, ensurePortalLink, PORTAL_TTL, portalExpiry } from '../../common/portal';
+import {
+  addBusinessDays,
+  candidateActor,
+  CN_TZ_OFFSET_MS,
+  ensurePortalLink,
+  PORTAL_TTL,
+  portalExpiry,
+} from '../../common/portal';
 import type { Offer, Prisma } from '../../generated/prisma/client';
 import { ActivityLogService } from '../activity-log/activity-log.service';
 import { ApplicationsService } from '../applications/applications.service';
@@ -23,8 +38,16 @@ const OFFER_INCLUDE = {
     select: {
       id: true,
       stageId: true,
+      status: true,
       candidate: { select: { id: true, name: true, tags: true, email: true } },
-      job: { select: { id: true, title: true, departmentId: true, department: { select: { name: true } } } },
+      job: {
+        select: {
+          id: true,
+          title: true,
+          departmentId: true,
+          department: { select: { name: true } },
+        },
+      },
     },
   },
 } satisfies Prisma.OfferInclude;
@@ -35,7 +58,8 @@ type OfferWithRelations = Prisma.OfferGetPayload<{ include: typeof OFFER_INCLUDE
 const dateOnly = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 
 /** Offer 发出后候选人页至少保持到答复截止后 7 天 */
-const offerPortalUntil = (expiresAt: Date) => portalExpiry(PORTAL_TTL.OFFER_AFTER_DEADLINE_MS, expiresAt);
+const offerPortalUntil = (expiresAt: Date) =>
+  portalExpiry(PORTAL_TTL.OFFER_AFTER_DEADLINE_MS, expiresAt);
 
 /**
  * Offer：HR 发起即发送（不再审批），候选人在候选人页答复。
@@ -53,14 +77,17 @@ export class OffersService {
 
   /** 薪资是敏感字段：无 salary:view 权限时整体抹除 */
   private present<T extends Partial<Offer>>(offer: T, user: JwtUser): T {
-    const rest = (offer.startDate ? { ...offer, startDate: dateOnly(offer.startDate) } : offer) as T;
+    const rest = (
+      offer.startDate ? { ...offer, startDate: dateOnly(offer.startDate) } : offer
+    ) as T;
     if (user.permissions.includes(PERMISSIONS.SALARY_VIEW)) return rest;
     return { ...rest, salary: null };
   }
 
   private ensureCanRead(user: JwtUser) {
     const ok =
-      user.permissions.includes(PERMISSIONS.OFFER_INITIATE) || user.permissions.includes(PERMISSIONS.OFFER_READ);
+      user.permissions.includes(PERMISSIONS.OFFER_INITIATE) ||
+      user.permissions.includes(PERMISSIONS.OFFER_READ);
     if (!ok) throw new ForbiddenException('无权查看 Offer 数据');
   }
 
@@ -91,7 +118,8 @@ export class OffersService {
     if (application.status !== 'ACTIVE') throw new BadRequestException('该应聘已不在流程中');
     this.assertDepartment(user, application.job.departmentId);
     const previous = application.offer;
-    const previousClosed = previous && (previous.decision === 'DECLINED' || previous.status === 'EXPIRED');
+    const previousClosed =
+      previous && (previous.decision === 'DECLINED' || previous.status === 'EXPIRED');
     if (previous && !previousClosed) throw new ConflictException('该应聘记录已存在 Offer');
 
     const now = new Date();
@@ -109,9 +137,13 @@ export class OffersService {
       decisionReason: null,
     };
     const offer = await this.prisma.$transaction(async (tx) => {
+      await lockActiveApplication(tx, dto.applicationId);
       const offer = previous
         ? await tx.offer.update({ where: { id: previous.id }, data, include: OFFER_INCLUDE })
-        : await tx.offer.create({ data: { applicationId: dto.applicationId, ...data }, include: OFFER_INCLUDE });
+        : await tx.offer.create({
+            data: { applicationId: dto.applicationId, ...data },
+            include: OFFER_INCLUDE,
+          });
       await ensurePortalLink(tx, dto.applicationId, offerPortalUntil(expiresAt));
       await this.activityLog.record(
         user,
@@ -155,9 +187,11 @@ export class OffersService {
   async send(id: string, user: JwtUser) {
     const offer = await this.findOrThrow(id);
     this.assertDepartment(user, offer.application.job.departmentId);
+    assertApplicationActive(offer.application);
     if (offer.status !== 'DRAFT') throw new BadRequestException('该 Offer 已发出');
     const expiresAt = addBusinessDays(new Date(), OFFER_VALID_BUSINESS_DAYS);
     await this.prisma.$transaction(async (tx) => {
+      await lockActiveApplication(tx, offer.applicationId);
       const result = await tx.offer.updateMany({
         where: { id, status: 'DRAFT' },
         data: { status: 'SENT', sentAt: new Date(), expiresAt },
@@ -181,6 +215,7 @@ export class OffersService {
   async extend(id: string, user: JwtUser) {
     let offer = await this.findOrThrow(id);
     this.assertDepartment(user, offer.application.job.departmentId);
+    assertApplicationActive(offer.application);
     offer = await this.expireIfDue(offer);
     if (offer.decision) throw new BadRequestException('该 Offer 已有答复，无需续期');
     if (offer.status !== 'SENT' && offer.status !== 'EXPIRED') {
@@ -190,6 +225,7 @@ export class OffersService {
 
     const expiresAt = addBusinessDays(new Date(), OFFER_VALID_BUSINESS_DAYS);
     const updated = await this.prisma.$transaction(async (tx) => {
+      await lockActiveApplication(tx, offer.applicationId);
       const result = await tx.offer.updateMany({
         where: { id, decision: null, extendedOnce: false },
         data: { status: 'SENT', expiresAt, extendedOnce: true },
@@ -221,7 +257,10 @@ export class OffersService {
 
   /** 候选人页上的 Offer 部分（链接即凭证；未发出时不展示薪资） */
   async portalSection(applicationId: string) {
-    let offer = await this.prisma.offer.findUnique({ where: { applicationId }, include: OFFER_INCLUDE });
+    let offer = await this.prisma.offer.findUnique({
+      where: { applicationId },
+      include: OFFER_INCLUDE,
+    });
     if (!offer) return null;
     offer = await this.expireIfDue(offer);
     const base = {
@@ -246,7 +285,10 @@ export class OffersService {
 
   /** 候选人在候选人页接受 / 拒绝 Offer */
   async portalRespond(applicationId: string, candidateName: string, dto: RespondDto) {
-    const offer = await this.prisma.offer.findUnique({ where: { applicationId }, select: { id: true } });
+    const offer = await this.prisma.offer.findUnique({
+      where: { applicationId },
+      select: { id: true },
+    });
     if (!offer) throw new BadRequestException('还没有收到 Offer');
     await this.applyDecision(offer.id, dto.decision, dto.reason, candidateActor(candidateName));
   }
@@ -263,7 +305,8 @@ export class OffersService {
       orderBy: { createdAt: 'desc' },
       select: { actor: { select: { name: true, email: true, status: true } } },
     });
-    if (log?.actor && log.actor.status === 'ACTIVE') return { name: log.actor.name, email: log.actor.email };
+    if (log?.actor && log.actor.status === 'ACTIVE')
+      return { name: log.actor.name, email: log.actor.email };
     const hr = await this.prisma.user.findFirst({
       where: { status: 'ACTIVE', roles: { some: { role: { code: RoleCode.HR } } } },
       select: { name: true, email: true },
@@ -287,6 +330,7 @@ export class OffersService {
     actor: JwtUser,
   ) {
     let offer = await this.findOrThrow(offerId);
+    assertApplicationActive(offer.application);
     offer = await this.expireIfDue(offer);
     if (offer.status === 'EXPIRED') {
       throw new BadRequestException('该 Offer 已超过答复期失效，请联系 HR 续期后再答复');
@@ -299,10 +343,15 @@ export class OffersService {
 
     const { candidate, job } = offer.application;
     const onboardingId = await this.prisma.$transaction(async (tx) => {
+      await lockActiveApplication(tx, offer.applicationId);
       // 并发双答复（如 HR 代录与候选人同时提交）只允许一个成功
       const result = await tx.offer.updateMany({
         where: { id: offerId, status: 'SENT', decision: null },
-        data: { decision, respondedAt: new Date(), decisionReason: decision === 'DECLINED' ? reason : null },
+        data: {
+          decision,
+          respondedAt: new Date(),
+          decisionReason: decision === 'DECLINED' ? reason : null,
+        },
       });
       if (result.count === 0) throw new ConflictException('该 Offer 刚被答复过，请刷新查看');
       await this.activityLog.record(
@@ -314,8 +363,17 @@ export class OffersService {
         tx,
       );
       if (decision === 'ACCEPTED') {
-        const onboarding = await this.onboarding.createForApplication(offer.applicationId, actor, tx);
-        await this.applications.moveToStageKind(offer.applicationId, StageKind.ONBOARDING, actor, tx);
+        const onboarding = await this.onboarding.createForApplication(
+          offer.applicationId,
+          actor,
+          tx,
+        );
+        await this.applications.moveToStageKind(
+          offer.applicationId,
+          StageKind.ONBOARDING,
+          actor,
+          tx,
+        );
         await ensurePortalLink(tx, offer.applicationId, portalExpiry(PORTAL_TTL.ONBOARDING_MS));
         return onboarding.id;
       }
@@ -370,7 +428,12 @@ export class OffersService {
 
   /** 到期失效：SENT + 未答复 + 已过截止 → EXPIRED，通知 HR（状态迁移一次性，通知不会重复） */
   async expireIfDue(offer: OfferWithRelations): Promise<OfferWithRelations> {
-    if (offer.status !== 'SENT' || offer.decision !== null || !offer.expiresAt || offer.expiresAt.getTime() > Date.now()) {
+    if (
+      offer.status !== 'SENT' ||
+      offer.decision !== null ||
+      !offer.expiresAt ||
+      offer.expiresAt.getTime() > Date.now()
+    ) {
       return offer;
     }
     // 状态前置条件进写入条件：并发扫描只会有一个真正执行失效副作用
@@ -379,10 +442,16 @@ export class OffersService {
       data: { status: 'EXPIRED' },
     });
     if (result.count === 0) return this.findOrThrow(offer.id);
-    await this.activityLog.record(null, ACTIVITY_ACTIONS.OFFER_EXPIRED, 'Application', offer.applicationId, {
-      candidate: offer.application.candidate.name,
-      expiresAt: offer.expiresAt.toISOString(),
-    });
+    await this.activityLog.record(
+      null,
+      ACTIVITY_ACTIONS.OFFER_EXPIRED,
+      'Application',
+      offer.applicationId,
+      {
+        candidate: offer.application.candidate.name,
+        expiresAt: offer.expiresAt.toISOString(),
+      },
+    );
     await this.notifications.pushByPermission(
       PERMISSIONS.OFFER_INITIATE,
       offer.application.job.departmentId,
@@ -434,7 +503,10 @@ export class OffersService {
     });
     const recipients = [
       ...(await this.notifications.jobManagerIds(jobId)),
-      ...(await this.notifications.recipientsByPermission(PERMISSIONS.OFFER_INITIATE, job.departmentId)),
+      ...(await this.notifications.recipientsByPermission(
+        PERMISSIONS.OFFER_INITIATE,
+        job.departmentId,
+      )),
     ];
     await this.notifications.push(
       recipients,
@@ -454,4 +526,3 @@ export class OffersService {
     return date;
   }
 }
-

@@ -1,5 +1,17 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { ACTIVITY_ACTIONS, ONBOARDING_INFO_FIELDS, PERMISSIONS, type OnboardingInfoKey } from '@hireflow/shared';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  ACTIVITY_ACTIONS,
+  ONBOARDING_INFO_FIELDS,
+  PERMISSIONS,
+  type OnboardingInfoKey,
+} from '@hireflow/shared';
+import { assertApplicationActive, lockActiveApplication } from '../../common/application-state';
 import { companyName } from '../../common/company';
 import { departmentScopeOf, inDepartmentScope } from '../../common/data-scope';
 import type { JwtUser } from '../../common/decorators/current-user.decorator';
@@ -14,7 +26,9 @@ import { WebhookService } from './providers/webhook.service';
 
 export type OnboardingInfo = Partial<Record<OnboardingInfoKey, string>>;
 
-const SENSITIVE_KEYS = new Set<string>(ONBOARDING_INFO_FIELDS.filter((f) => f.sensitive).map((f) => f.key));
+const SENSITIVE_KEYS = new Set<string>(
+  ONBOARDING_INFO_FIELDS.filter((f) => f.sensitive).map((f) => f.key),
+);
 
 const ONBOARDING_INCLUDE = {
   application: {
@@ -22,7 +36,14 @@ const ONBOARDING_INCLUDE = {
       id: true,
       status: true,
       candidate: { select: { id: true, name: true, phone: true, email: true } },
-      job: { select: { id: true, title: true, departmentId: true, department: { select: { name: true } } } },
+      job: {
+        select: {
+          id: true,
+          title: true,
+          departmentId: true,
+          department: { select: { name: true } },
+        },
+      },
       offer: { select: { startDate: true } },
     },
   },
@@ -101,10 +122,17 @@ export class OnboardingService {
     const canManage = user.permissions.includes(PERMISSIONS.ONBOARDING_MANAGE);
     const maskedInfo =
       info && !canManage
-        ? Object.fromEntries(Object.entries(info).map(([k, v]) => [k, SENSITIVE_KEYS.has(k) && v ? maskTail(v) : v]))
+        ? Object.fromEntries(
+            Object.entries(info).map(([k, v]) => [k, SENSITIVE_KEYS.has(k) && v ? maskTail(v) : v]),
+          )
         : info;
     let contract = onboarding.contract;
-    if (contract && !user.permissions.includes(PERMISSIONS.SALARY_VIEW) && contract.variables && typeof contract.variables === 'object') {
+    if (
+      contract &&
+      !user.permissions.includes(PERMISSIONS.SALARY_VIEW) &&
+      contract.variables &&
+      typeof contract.variables === 'object'
+    ) {
       const vars = { ...(contract.variables as Record<string, unknown>) };
       delete vars.salaryBase;
       delete vars.bonusMonths;
@@ -118,11 +146,14 @@ export class OnboardingService {
       info: maskedInfo,
       infoMasked: Boolean(info && !canManage),
       contract,
-      ready: this.isReady(onboarding),
+      ready: onboarding.application.status === 'ACTIVE' && this.isReady(onboarding),
     };
   }
 
-  private isReady(onboarding: { infoSubmittedAt: Date | null; contract: { signStatus: string } | null }) {
+  private isReady(onboarding: {
+    infoSubmittedAt: Date | null;
+    contract: { signStatus: string } | null;
+  }) {
     return Boolean(onboarding.infoSubmittedAt) && onboarding.contract?.signStatus === 'SIGNED';
   }
 
@@ -146,11 +177,14 @@ export class OnboardingService {
   async complete(id: string, dto: CompleteOnboardingDto, user: JwtUser) {
     const onboarding = await this.findOrThrow(id);
     this.assertDepartment(user, onboarding.application.job.departmentId);
+    assertApplicationActive(onboarding.application);
     if (onboarding.status === 'COMPLETED') throw new BadRequestException('该候选人已确认入职');
     if (!onboarding.infoSubmittedAt) throw new BadRequestException('新员工还没有提交入职信息');
-    if (onboarding.contract?.signStatus !== 'SIGNED') throw new BadRequestException('新员工还没有确认劳动合同');
+    if (onboarding.contract?.signStatus !== 'SIGNED')
+      throw new BadRequestException('新员工还没有确认劳动合同');
     const { candidate, job } = onboarding.application;
     await this.prisma.$transaction(async (tx) => {
+      await lockActiveApplication(tx, onboarding.applicationId);
       const result = await tx.onboarding.updateMany({
         where: { id, status: { not: 'COMPLETED' } },
         data: { status: 'COMPLETED', completedAt: new Date() },
@@ -170,7 +204,12 @@ export class OnboardingService {
       );
     });
     // 事件给外部系统（开账号、配设备）；失败只记录不阻断
-    await this.webhook.fire('onboarding.completed', onboarding.applicationId, { candidate: candidate.name, job: job.title }, user);
+    await this.webhook.fire(
+      'onboarding.completed',
+      onboarding.applicationId,
+      { candidate: candidate.name, job: job.title },
+      user,
+    );
     await this.notifications.push(
       (await this.notifications.jobManagerIds(job.id)).filter((uid) => uid !== user.sub),
       `已入职：${candidate.name}`,
@@ -184,7 +223,10 @@ export class OnboardingService {
 
   /** 候选人页上的入职部分：本人看自己的信息不脱敏 */
   async portalSection(applicationId: string) {
-    const onboarding = await this.prisma.onboarding.findUnique({ where: { applicationId }, include: ONBOARDING_INCLUDE });
+    const onboarding = await this.prisma.onboarding.findUnique({
+      where: { applicationId },
+      include: ONBOARDING_INCLUDE,
+    });
     if (!onboarding) return null;
     // 入职完成后链接只留一段宽限期：页面上有未脱敏的证件号和薪资
     if (
@@ -214,28 +256,45 @@ export class OnboardingService {
 
   /** 新员工提交 / 修改入职信息（确认入职前都可以改） */
   async portalSaveInfo(applicationId: string, dto: OnboardingInfoDto, actor: JwtUser) {
-    const onboarding = await this.prisma.onboarding.findUnique({ where: { applicationId }, include: ONBOARDING_INCLUDE });
+    const onboarding = await this.prisma.onboarding.findUnique({
+      where: { applicationId },
+      include: ONBOARDING_INCLUDE,
+    });
     if (!onboarding) throw new BadRequestException('接受 Offer 后才能填写入职信息');
-    if (onboarding.status === 'COMPLETED') throw new BadRequestException('入职已完成，信息如需更正请联系 HR');
+    if (onboarding.status === 'COMPLETED')
+      throw new BadRequestException('入职已完成，信息如需更正请联系 HR');
     const info: OnboardingInfo = Object.fromEntries(
       ONBOARDING_INFO_FIELDS.map((f) => [f.key, String(dto[f.key] ?? '').trim()]),
     );
     const first = !onboarding.infoSubmittedAt;
-    await this.prisma.onboarding.update({
-      where: { id: onboarding.id },
-      data: { info: info as Prisma.InputJsonValue, infoSubmittedAt: new Date() },
-    });
-    // 留痕只记字段名，不记证件号本身
-    await this.activityLog.record(actor, ACTIVITY_ACTIONS.ONBOARDING_INFO_SUBMITTED, 'Application', applicationId, {
-      candidate: onboarding.application.candidate.name,
-      updated: !first,
+    await this.prisma.$transaction(async (tx) => {
+      await lockActiveApplication(tx, applicationId);
+      await tx.onboarding.update({
+        where: { id: onboarding.id },
+        data: { info: info as Prisma.InputJsonValue, infoSubmittedAt: new Date() },
+      });
+      // 留痕只记字段名，不记证件号本身
+      await this.activityLog.record(
+        actor,
+        ACTIVITY_ACTIONS.ONBOARDING_INFO_SUBMITTED,
+        'Application',
+        applicationId,
+        {
+          candidate: onboarding.application.candidate.name,
+          updated: !first,
+        },
+        tx,
+      );
     });
     await this.notifyIfReady(onboarding.id);
   }
 
   /** 新员工确认劳动合同：输入的姓名要和档案一致 */
   async portalSignContract(applicationId: string, dto: SignContractDto, actor: JwtUser) {
-    const onboarding = await this.prisma.onboarding.findUnique({ where: { applicationId }, include: ONBOARDING_INCLUDE });
+    const onboarding = await this.prisma.onboarding.findUnique({
+      where: { applicationId },
+      include: ONBOARDING_INCLUDE,
+    });
     if (!onboarding?.contract) throw new BadRequestException('合同尚未生成，请联系 HR');
     if (onboarding.contract.signStatus === 'SIGNED') throw new BadRequestException('合同已确认');
     const expected = onboarding.application.candidate.name.replace(/\s/g, '');
@@ -243,14 +302,24 @@ export class OnboardingService {
       throw new BadRequestException('输入的姓名与档案不一致，请输入本人姓名');
     }
     // 状态前置条件进写入条件：连点两次只有一次落库
-    const result = await this.prisma.contract.updateMany({
-      where: { id: onboarding.contract.id, signStatus: 'PENDING' },
-      data: { signStatus: 'SIGNED', signedAt: new Date(), signerName: dto.signerName.trim() },
-    });
-    if (result.count === 0) throw new ConflictException('合同刚被确认过，请刷新查看');
-    await this.activityLog.record(actor, ACTIVITY_ACTIONS.CONTRACT_SIGNED, 'Application', applicationId, {
-      candidate: onboarding.application.candidate.name,
-      template: onboarding.contract.templateName,
+    await this.prisma.$transaction(async (tx) => {
+      await lockActiveApplication(tx, applicationId);
+      const result = await tx.contract.updateMany({
+        where: { id: onboarding.contract!.id, signStatus: 'PENDING' },
+        data: { signStatus: 'SIGNED', signedAt: new Date(), signerName: dto.signerName.trim() },
+      });
+      if (result.count === 0) throw new ConflictException('合同刚被确认过，请刷新查看');
+      await this.activityLog.record(
+        actor,
+        ACTIVITY_ACTIONS.CONTRACT_SIGNED,
+        'Application',
+        applicationId,
+        {
+          candidate: onboarding.application.candidate.name,
+          template: onboarding.contract!.templateName,
+        },
+        tx,
+      );
     });
     await this.notifyIfReady(onboarding.id);
   }
@@ -258,7 +327,12 @@ export class OnboardingService {
   /** 信息和合同都齐了：提醒 HR 确认入职 */
   private async notifyIfReady(id: string) {
     const onboarding = await this.findOrThrow(id);
-    if (!this.isReady(onboarding) || onboarding.status === 'COMPLETED') return;
+    if (
+      !this.isReady(onboarding) ||
+      onboarding.status === 'COMPLETED' ||
+      onboarding.application.status !== 'ACTIVE'
+    )
+      return;
     const { candidate, job } = onboarding.application;
     await this.notifications.pushByPermission(
       PERMISSIONS.ONBOARDING_MANAGE,
@@ -270,7 +344,10 @@ export class OnboardingService {
   }
 
   private async findOrThrow(id: string) {
-    const onboarding = await this.prisma.onboarding.findUnique({ where: { id }, include: ONBOARDING_INCLUDE });
+    const onboarding = await this.prisma.onboarding.findUnique({
+      where: { id },
+      include: ONBOARDING_INCLUDE,
+    });
     if (!onboarding) throw new NotFoundException('入职单不存在');
     return onboarding;
   }

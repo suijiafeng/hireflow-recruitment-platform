@@ -1,3 +1,4 @@
+import { lockActiveApplication } from '../../common/application-state';
 import {
   BadRequestException,
   ConflictException,
@@ -16,7 +17,12 @@ import { AiService } from '../ai/ai.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateApplicationDto } from './dto/create-application.dto';
-import { BatchMoveDto, BatchRejectDto, MoveStageDto, RejectApplicationDto } from './dto/move-stage.dto';
+import {
+  BatchMoveDto,
+  BatchRejectDto,
+  MoveStageDto,
+  RejectApplicationDto,
+} from './dto/move-stage.dto';
 
 /** 批量操作结果：部分失败不回滚（错误报告模式） */
 export interface BatchResult {
@@ -118,9 +124,12 @@ export class ApplicationsService {
     // 分数口径：大模型 = ai；规则引擎（未配模型或本次降级）= rule。
     // 降级时如果已有一份大模型分数，不拿规则分去覆盖它——列表 / 看板只显示一个数，混口径会误导排序
     const source = meta.provider === 'mock' ? 'rule' : 'ai';
-    const keepExisting = meta.degraded && application.matchSource === 'ai' && application.matchScore != null;
+    const keepExisting =
+      meta.degraded && application.matchSource === 'ai' && application.matchScore != null;
     if (keepExisting) {
-      this.logger.warn(`应聘 ${id} 本次评分降级到规则引擎，保留原大模型分数 ${application.matchScore}`);
+      this.logger.warn(
+        `应聘 ${id} 本次评分降级到规则引擎，保留原大模型分数 ${application.matchScore}`,
+      );
       const current = await this.prisma.application.findUniqueOrThrow({
         where: { id },
         select: { ...CARD_SELECT, matchReport: true },
@@ -158,10 +167,10 @@ export class ApplicationsService {
     await this.assertJobDepartmentScope(job.id, user);
     if (job.stages.length === 0) throw new BadRequestException('该职位尚未配置 Pipeline 阶段');
 
-    const stage = dto.stageId
-      ? job.stages.find((s) => s.id === dto.stageId)
-      : job.stages[0];
+    const stage = dto.stageId ? job.stages.find((s) => s.id === dto.stageId) : job.stages[0];
     if (!stage) throw new BadRequestException('目标阶段不属于该职位');
+    if (stage.kind === StageKind.ONBOARDING)
+      throw new BadRequestException('入职阶段须在候选人接受 Offer 后自动进入');
 
     const candidate = await this.prisma.candidate.findUnique({ where: { id: dto.candidateId } });
     if (!candidate) throw new NotFoundException('候选人不存在');
@@ -220,17 +229,34 @@ export class ApplicationsService {
     user: JwtUser,
   ) {
     if (existing.status === 'REJECTED' || existing.status === 'WITHDRAWN') {
-      const revived = await this.prisma.application.update({
-        where: { id: existing.id },
-        data: {
-          status: 'ACTIVE',
-          stageId: stage.id,
-          position: await this.nextPosition(stage.id),
-          stageEnteredAt: new Date(),
-          rejectReason: null,
-          version: { increment: 1 },
-        },
-        select: CARD_SELECT,
+      const revived = await this.prisma.$transaction(async (tx) => {
+        // 合同与入职资料属于原招聘流程，不能在重新激活时静默复用或删除。
+        if (await tx.onboarding.findUnique({ where: { applicationId: existing.id } })) {
+          throw new BadRequestException('该应聘已有入职单或合同，暂不支持直接重新激活');
+        }
+        const last = await tx.application.aggregate({ where: { stageId: stage.id }, _max: { position: true } });
+        const changed = await tx.application.updateMany({
+          where: { id: existing.id, status: existing.status as 'REJECTED' | 'WITHDRAWN' },
+          data: {
+            status: 'ACTIVE',
+            stageId: stage.id,
+            position: (last._max.position ?? 0) + 1,
+            stageEnteredAt: new Date(),
+            rejectReason: null,
+            version: { increment: 1 },
+            portalToken: null,
+            portalExpiresAt: null,
+          },
+        });
+        if (!changed.count) throw new ConflictException('该应聘状态已变化，请刷新');
+        await tx.offer.updateMany({
+          where: { applicationId: existing.id, decision: null },
+          data: { status: 'EXPIRED' },
+        });
+        return tx.application.findUniqueOrThrow({
+          where: { id: existing.id },
+          select: CARD_SELECT,
+        });
       });
       await this.activityLog.record(
         user,
@@ -241,11 +267,17 @@ export class ApplicationsService {
       );
       return { ...revived, revived: true };
     }
-    await this.activityLog.record(user, ACTIVITY_ACTIONS.APPLICATION_REAPPLIED, 'Application', existing.id, {
-      candidate: candidate.name,
-      job: job.title,
-      existingStatus: existing.status,
-    });
+    await this.activityLog.record(
+      user,
+      ACTIVITY_ACTIONS.APPLICATION_REAPPLIED,
+      'Application',
+      existing.id,
+      {
+        candidate: candidate.name,
+        job: job.title,
+        existingStatus: existing.status,
+      },
+    );
     throw new ConflictException(
       existing.status === 'HIRED'
         ? '该候选人已通过此职位入职，无需重复加入'
@@ -264,7 +296,9 @@ export class ApplicationsService {
       // 「仅被指派」（面试官）没有职位视角：看板会暴露整条流程上所有候选人，
       // 面试官只能经由「我的面试」/候选人详情看到被指派的人
       if (isAssignedScope(user)) {
-        throw new ForbiddenException('仅可查看被指派的候选人，无权打开职位看板（数据范围：仅被指派）');
+        throw new ForbiddenException(
+          '仅可查看被指派的候选人，无权打开职位看板（数据范围：仅被指派）',
+        );
       }
       const deptScope = departmentScopeOf(user);
       if (deptScope) {
@@ -321,7 +355,9 @@ export class ApplicationsService {
     if (!application) throw new NotFoundException('应聘记录不存在');
     await this.assertJobDepartmentScope(application.jobId, user);
     if (application.status !== 'ACTIVE') {
-      throw new BadRequestException('已淘汰/已入职的应聘记录不可再流转（终态不可逆，可重新激活生成新应聘）');
+      throw new BadRequestException(
+        '已淘汰/已入职的应聘记录不可再流转（终态不可逆，可重新激活生成新应聘）',
+      );
     }
     if (dto.expectedVersion != null && dto.expectedVersion !== application.version) {
       throw new ConflictException('该卡片刚被他人移动过，看板已刷新，请确认后重试');
@@ -344,7 +380,9 @@ export class ApplicationsService {
         select: { decision: true },
       });
       if (offer?.decision !== 'ACCEPTED') {
-        throw new BadRequestException(`「${targetStage.name}」在候选人接受 Offer 后自动进入，请先发送 Offer`);
+        throw new BadRequestException(
+          `「${targetStage.name}」在候选人接受 Offer 后自动进入，请先发送 Offer`,
+        );
       }
     }
 
@@ -373,7 +411,9 @@ export class ApplicationsService {
 
     await this.activityLog.record(
       user,
-      isBackward ? ACTIVITY_ACTIONS.APPLICATION_STAGE_REVERTED : ACTIVITY_ACTIONS.APPLICATION_STAGE_CHANGED,
+      isBackward
+        ? ACTIVITY_ACTIONS.APPLICATION_STAGE_REVERTED
+        : ACTIVITY_ACTIONS.APPLICATION_STAGE_CHANGED,
       'Application',
       id,
       {
@@ -399,20 +439,41 @@ export class ApplicationsService {
     await this.assertJobDepartmentScope(application.jobId, user);
     if (application.status !== 'ACTIVE') throw new BadRequestException('该应聘已不在流程中');
 
-    const updated = await this.prisma.application.update({
-      where: { id },
-      data: {
-        status: 'REJECTED',
-        rejectReason: dto.reason,
-        version: { increment: 1 },
-      },
-      select: { ...CARD_SELECT, rejectReason: true },
-    });
-    await this.activityLog.record(user, ACTIVITY_ACTIONS.APPLICATION_REJECTED, 'Application', id, {
-      candidate: application.candidate.name,
-      job: application.job.title,
-      reason: dto.reason,
-      note: dto.note ?? null,
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await lockActiveApplication(tx, id);
+      const updated = await tx.application.update({
+        where: { id },
+        data: { status: 'REJECTED', rejectReason: dto.reason, version: { increment: 1 } },
+        select: { ...CARD_SELECT, rejectReason: true },
+      });
+      const pending = await tx.interview.findMany({
+        where: { applicationId: id, status: 'SCHEDULED' },
+        select: { id: true },
+      });
+      const interviewIds = pending.map((iv) => iv.id);
+      await tx.interview.updateMany({
+        where: { id: { in: interviewIds } },
+        data: { status: 'CANCELED' },
+      });
+      await tx.interviewerSlot.updateMany({
+        where: { bookedBy: { in: interviewIds } },
+        data: { bookedBy: null },
+      });
+      await this.activityLog.record(
+        user,
+        ACTIVITY_ACTIONS.APPLICATION_REJECTED,
+        'Application',
+        id,
+        {
+          candidate: application.candidate.name,
+          job: application.job.title,
+          reason: dto.reason,
+          note: dto.note ?? null,
+          canceledInterviews: interviewIds,
+        },
+        tx,
+      );
+      return updated;
     });
     return updated;
   }
@@ -422,7 +483,9 @@ export class ApplicationsService {
    * 部分失败不回滚，返回成败明细供前端展示错误报告。
    */
   async batchReject(dto: BatchRejectDto, user: JwtUser): Promise<BatchResult> {
-    return this.runBatch(dto.ids, (id) => this.reject(id, { reason: dto.reason, note: dto.note }, user));
+    return this.runBatch(dto.ids, (id) =>
+      this.reject(id, { reason: dto.reason, note: dto.note }, user),
+    );
   }
 
   /** 批量移动阶段：逐条复用 moveStage 全部守卫（同职位/回退原因/自动化接管列拦截/乐观锁） */
@@ -439,7 +502,9 @@ export class ApplicationsService {
   async compare(ids: string[], user: JwtUser) {
     // 服务也可能被其他入口调用，不依赖 HTTP DTO 才能拒绝错误类型。
     if (
-      !Array.isArray(ids) || ids.length < 2 || ids.length > 4 ||
+      !Array.isArray(ids) ||
+      ids.length < 2 ||
+      ids.length > 4 ||
       ids.some((id) => typeof id !== 'string' || !id.trim())
     ) {
       throw new BadRequestException('对比需提供 2-4 个非空的应聘记录 ID');
@@ -470,7 +535,10 @@ export class ApplicationsService {
     await this.assertJobDepartmentScope(apps[0].jobId, user);
     if (isAssignedScope(user)) {
       const assigned = await this.prisma.application.count({
-        where: { id: { in: unique }, interviews: { some: { interviewers: { some: { userId: user.sub } } } } },
+        where: {
+          id: { in: unique },
+          interviews: { some: { interviewers: { some: { userId: user.sub } } } },
+        },
       });
       if (assigned !== unique.length) {
         throw new ForbiddenException('仅可对比被指派面试的候选人（数据范围：仅被指派）');
@@ -505,16 +573,24 @@ export class ApplicationsService {
       jobTitle: apps[0].job.title,
       candidates: candidates.map(({ applicationId: _id, ...rest }) => rest),
     });
-    await this.activityLog.record(user, ACTIVITY_ACTIONS.CANDIDATES_COMPARED, 'Job', apps[0].job.id, {
-      job: apps[0].job.title,
-      candidates: candidates.map((c) => c.name),
-    });
+    await this.activityLog.record(
+      user,
+      ACTIVITY_ACTIONS.CANDIDATES_COMPARED,
+      'Job',
+      apps[0].job.id,
+      {
+        job: apps[0].job.title,
+        candidates: candidates.map((c) => c.name),
+      },
+    );
     return { jobTitle: apps[0].job.title, candidates, ai: data, aiMeta: meta };
   }
 
-
   /** 顺序执行保证列内 position 分配与留痕顺序稳定；单次上限已由 DTO 约束（≤100） */
-  private async runBatch(ids: string[], op: (id: string) => Promise<unknown>): Promise<BatchResult> {
+  private async runBatch(
+    ids: string[],
+    op: (id: string) => Promise<unknown>,
+  ): Promise<BatchResult> {
     const uniqueIds = [...new Set(ids)];
     const failed: BatchResult['failed'] = [];
     let succeeded = 0;
@@ -541,7 +617,12 @@ export class ApplicationsService {
    * 自动流转：按阶段类型移卡（约面试 → 面试、发 Offer → 录用、接受 Offer → 入职）。
    * 只向前推进，卡片已经越过目标列时不回拖；可以传入事务客户端，和触发它的状态变更一起提交。
    */
-  async moveToStageKind(applicationId: string, kind: StageKind, user: JwtUser, db: Prisma.TransactionClient = this.prisma) {
+  async moveToStageKind(
+    applicationId: string,
+    kind: StageKind,
+    user: JwtUser,
+    db: Prisma.TransactionClient = this.prisma,
+  ) {
     const application = await db.application.findUniqueOrThrow({
       where: { id: applicationId },
       include: { stage: true, candidate: { select: { name: true } } },
@@ -550,11 +631,16 @@ export class ApplicationsService {
     const target = await db.pipelineStage.findFirst({ where: { jobId: application.jobId, kind } });
     if (!target) {
       // 系统阶段不允许删除，正常不会走到这里；旧数据缺阶段时不中断主流程，但要留下日志
-      this.logger.warn(`自动流转跳过：职位 ${application.jobId} 没有类型为 ${kind} 的阶段（应聘 ${applicationId}）`);
+      this.logger.warn(
+        `自动流转跳过：职位 ${application.jobId} 没有类型为 ${kind} 的阶段（应聘 ${applicationId}）`,
+      );
       return;
     }
     if (target.id === application.stageId || target.order < application.stage.order) return;
-    const last = await db.application.aggregate({ where: { stageId: target.id }, _max: { position: true } });
+    const last = await db.application.aggregate({
+      where: { stageId: target.id },
+      _max: { position: true },
+    });
     await db.application.update({
       where: { id: applicationId },
       data: {
@@ -593,7 +679,12 @@ export class ApplicationsService {
     if (application.status === 'REJECTED' || application.status === 'WITHDRAWN') {
       throw new BadRequestException('该应聘已结束，不再发放候选人页链接');
     }
-    const link = await ensurePortalLink(this.prisma, id, portalExpiry(PORTAL_TTL.DEFAULT_MS), rotate);
+    const link = await ensurePortalLink(
+      this.prisma,
+      id,
+      portalExpiry(PORTAL_TTL.DEFAULT_MS),
+      rotate,
+    );
     if (link.rotated) {
       await this.activityLog.record(user, ACTIVITY_ACTIONS.PORTAL_LINK_ROTATED, 'Application', id, {
         candidate: application.candidate.name,
@@ -614,7 +705,10 @@ export class ApplicationsService {
   private async assertJobDepartmentScope(jobId: string, user: JwtUser) {
     const deptScope = departmentScopeOf(user);
     if (!deptScope) return;
-    const owned = await this.prisma.job.findFirst({ where: { id: jobId, departmentId: { in: deptScope } }, select: { id: true } });
+    const owned = await this.prisma.job.findFirst({
+      where: { id: jobId, departmentId: { in: deptScope } },
+      select: { id: true },
+    });
     if (!owned) throw new ForbiddenException('无权操作其他部门的应聘记录（数据范围：本部门）');
   }
 }

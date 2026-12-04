@@ -371,6 +371,7 @@ export interface Offer {
   application: {
     id: string;
     stageId: string;
+    status: ApplicationStatus;
     candidate: { id: string; name: string; tags: string[] };
     job: { id: string; title: string; department: { name: string } };
   };
