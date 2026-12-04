@@ -1,10 +1,4 @@
-import {
-  AuditOutlined,
-  FileSearchOutlined,
-  LockOutlined,
-  MailOutlined,
-  ProjectOutlined,
-} from '@ant-design/icons';
+import { LockOutlined, MailOutlined } from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { App, Button, Checkbox, Form, Input } from 'antd';
 import axios from 'axios';
@@ -63,12 +57,6 @@ export function retryAfterSeconds(error: unknown): number | null {
   const seconds = typeof body === 'number' ? body : Number.isFinite(header) && header > 0 ? header : 30;
   return Math.max(1, Math.ceil(seconds));
 }
-
-const FEATURES = [
-  { icon: <ProjectOutlined />, text: '流水线看板' },
-  { icon: <FileSearchOutlined />, text: 'AI 简历解析与匹配' },
-  { icon: <AuditOutlined />, text: '细粒度权限' },
-];
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -199,15 +187,6 @@ export function LoginPage() {
             </Suspense>
           )}
         </section>
-
-        <div className="login-chips">
-          {FEATURES.map((f) => (
-            <span key={f.text}>
-              {f.icon}
-              {f.text}
-            </span>
-          ))}
-        </div>
       </main>
 
       <footer className="login-foot">

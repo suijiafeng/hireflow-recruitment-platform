@@ -195,38 +195,41 @@ export function EvaluationModal({ interviewId, dimensions, subtitle, onClose }: 
       destroyOnHidden
     >
       {/* AI 辅助区：中性灰底，不用蓝底 Alert */}
-      <div className="hf-ai-box u-mb-16">
-        <div className="hf-ai-head">
-          面评草稿
-          {/* 之前写死「规则引擎」：接了大模型也这么显示。改为按本次草稿 / 当前配置显示来源 */}
-          <AiSourceBadge
-            meta={lastDraftMeta ?? (aiStatus.data ? { provider: aiStatus.data.mode === 'mock' ? 'mock' : aiStatus.data.label } : undefined)}
-            note="草稿仅供参考，以你确认提交的为准"
+      <details className="hf-draft-details u-mb-16">
+        <summary>从面试记录生成草稿</summary>
+        <div className="hf-ai-box">
+          <div className="hf-ai-head">
+            面评草稿
+            {/* 之前写死「规则引擎」：接了大模型也这么显示。改为按本次草稿 / 当前配置显示来源 */}
+            <AiSourceBadge
+              meta={lastDraftMeta ?? (aiStatus.data ? { provider: aiStatus.data.mode === 'mock' ? 'mock' : aiStatus.data.label } : undefined)}
+              note="草稿仅供参考，以你确认提交的为准"
+            />
+          </div>
+          <Input.TextArea
+            className="u-mt-8"
+            rows={3}
+            value={notes}
+            onChange={(e) => {
+              setNotes(e.target.value);
+              saveDraft(e.target.value);
+            }}
+            placeholder="面试记录：问题、回答与观察"
           />
+          <div className="u-flex-between u-mt-8">
+            <span className="hf-faint">至少 10 字后可生成</span>
+            <Button
+              size="small"
+              icon={<FormOutlined />}
+              loading={draftMutation.isPending}
+              disabled={notes.trim().length < 10}
+              onClick={() => draftMutation.mutate()}
+            >
+              生成草稿
+            </Button>
+          </div>
         </div>
-        <Input.TextArea
-          className="u-mt-8"
-          rows={3}
-          value={notes}
-          onChange={(e) => {
-            setNotes(e.target.value);
-            saveDraft(e.target.value);
-          }}
-          placeholder="面试记录：问题、回答与观察"
-        />
-        <div className="u-flex-between u-mt-8">
-          <span className="hf-faint">至少 10 字后可生成</span>
-          <Button
-            size="small"
-            icon={<FormOutlined />}
-            loading={draftMutation.isPending}
-            disabled={notes.trim().length < 10}
-            onClick={() => draftMutation.mutate()}
-          >
-            生成草稿
-          </Button>
-        </div>
-      </div>
+      </details>
 
       <Form
         form={form}

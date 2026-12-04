@@ -339,7 +339,14 @@ export function DashboardPage() {
           <Card className="panel panel--funnel" variant="borderless">
             <div className="panel-head">
               <span className="panel-title">招聘漏斗</span>
-              <span className="panel-note">条长 = 累计到达 · 深色段 = 当前停留</span>
+              <Button
+                type="link"
+                size="small"
+                disabled={!jobId}
+                onClick={() => openCopilot({ prompt: `诊断「${jobsQuery.data?.items.find((j) => j.id === jobId)?.title ?? '当前职位'}」的招聘漏斗，指出卡点并给出建议` })}
+              >
+                查看分析
+              </Button>
             </div>
             <div className="panel-body">
               <FunnelBody
@@ -367,30 +374,13 @@ export function DashboardPage() {
                   data={points.map((p) => ({ x: p.week, values: { applied: p.applied, hired: p.hired } }))}
                   series={[
                     { key: 'applied', label: '新增投递', color: SERIES.ink },
-                    { key: 'hired', label: '入职闭环', color: SERIES.mist },
+                    { key: 'hired', label: '已入职', color: SERIES.mist },
                   ]}
                 />
               </div>
             </Card>
 
-            <Card className="panel panel--ai" variant="borderless">
-              <div className="panel-head">
-                <span className="panel-title">
-                  漏斗分析
-                </span>
-              </div>
-              <div className="panel-body">
-                <Button
-                  disabled={!jobId}
-                  onClick={() =>
-                    openCopilot({ prompt: `诊断「${jobsQuery.data?.items.find((j) => j.id === jobId)?.title ?? '当前职位'}」的招聘漏斗，指出卡点并给出建议` })
-                  }
-                >
-                  分析当前职位
-                </Button>
 
-              </div>
-            </Card>
           </div>
         </div>
       </div>

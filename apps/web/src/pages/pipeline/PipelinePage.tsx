@@ -692,10 +692,10 @@ export function PipelinePage() {
               size="small"
               icon={<DiffOutlined />}
               disabled={selected.size < 2 || selected.size > 4}
-              title="选 2–4 人，交给 Copilot 对比"
+              title="选择 2–4 位候选人进行对比"
               onClick={compareInCopilot}
             >
-              Copilot 对比
+              对比候选人
             </Button>
             <Button size="small" danger disabled={selected.size === 0} onClick={() => setBatchRejectOpen(true)}>
               批量淘汰

@@ -43,7 +43,7 @@
 .cp-turn--user { display: flex; justify-content: flex-end; }
 .cp-bubble {
   max-width: 85%; padding: 8px 12px; border-radius: 8px 8px 2px 8px;
-  background: #2563EB; color: #fff; font-size: 14px; line-height: 22px; white-space: pre-wrap; word-break: break-word;
+  background: #f4f5f6; color: #1a1a1a; font-size: 14px; line-height: 22px; white-space: pre-wrap; word-break: break-word;
 }
 .cp-turn--assistant { display: flex; flex-direction: column; gap: 8px; }
 .cp-turn-meta { display: flex; gap: 8px; }
@@ -142,12 +142,7 @@
 .cp-history-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: #1a1a1a; }
 .cp-history-time { font-size: 12px; color: #62666d; }
 
-/* 页头入口 */
-.header-copilot.ant-btn { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: #1E40AF; background: #EFF6FF; border-color: transparent; }
-.header-copilot.ant-btn:hover { background: #dbeafe !important; color: #1E40AF !important; }
-
 @media (max-width: 767px) {
   .cp-messages { padding: 12px; }
   .cp-bubble { max-width: 90%; }
-  .header-copilot .header-copilot-label { display: none; }
 }

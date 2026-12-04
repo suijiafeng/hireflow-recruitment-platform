@@ -483,23 +483,26 @@ export function JobsPage() {
           </div>
 
           {/* AI 辅助区：中性底，不用蓝底 Alert */}
-          <div className="hf-ai-box u-mb-16">
-            <div className="hf-ai-head">
-              职位描述草稿
+          <details className="hf-draft-details u-mb-16">
+            <summary>从关键词生成职位描述</summary>
+            <div className="hf-ai-box">
+              <div className="hf-ai-head">
+                职位描述草稿
+              </div>
+              <Form.Item name="keywords" className="u-mt-8 u-mb-8" noStyle>
+                <Input placeholder='核心要求，如：3 年前端经验，熟悉 React、Node.js' />
+              </Form.Item>
+              <Button
+                size="small"
+                icon={<FileTextOutlined />}
+                className="u-mt-8"
+                onClick={handleGenerateJd}
+                loading={generateJdMutation.isPending}
+              >
+                生成草稿
+              </Button>
             </div>
-            <Form.Item name="keywords" className="u-mt-8 u-mb-8" noStyle>
-              <Input placeholder='核心要求，如：3 年前端经验，熟悉 React、Node.js' />
-            </Form.Item>
-            <Button
-              size="small"
-              icon={<FileTextOutlined />}
-              className="u-mt-8"
-              onClick={handleGenerateJd}
-              loading={generateJdMutation.isPending}
-            >
-              生成草稿
-            </Button>
-          </div>
+          </details>
 
           <Form.Item name="description" label="岗位职责（JD）">
             <Input.TextArea rows={5} placeholder="岗位职责" />

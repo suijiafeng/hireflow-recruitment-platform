@@ -25,9 +25,9 @@ export function CopilotLauncher() {
   }, [toggle]);
   return (
     <>
-      <Tooltip title="招聘 Copilot（Ctrl/⌘ + J）">
-        <Button className="header-copilot" icon={<CommentOutlined />} aria-label="打开招聘 Copilot" aria-expanded={open} onClick={toggle}>
-          <span className="header-copilot-label">Copilot</span>
+      <Tooltip title="招聘助手（Ctrl/⌘ + J）">
+        <Button type="text" className="header-copilot" icon={<CommentOutlined />} aria-label="打开招聘助手" aria-expanded={open} onClick={toggle}>
+          <span className="header-copilot-label">招聘助手</span>
         </Button>
       </Tooltip>
       {mounted && (

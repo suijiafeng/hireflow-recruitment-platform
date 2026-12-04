@@ -259,7 +259,7 @@ function ApplicationBlock({
         )}
         {hasPermission(PERMISSIONS.APPLICATION_MOVE) && (
           <span className="hf-link" {...pressable(() => onScore(application.id))}>
-            {scoring ? '评分中…' : application.matchSource === 'rule' ? '用 AI 重算' : '重新 AI 评分'}
+            {scoring ? '评分中…' : '重新评分'}
           </span>
         )}
         {liveOffer ? (
@@ -377,7 +377,7 @@ export function CandidateDetailDrawer({ candidateId, onClose }: Props) {
   const addResumeMutation = useMutation({
     mutationFn: (values: { rawText: string }) => candidatesApi.addResume(candidateId!, values),
     onSuccess: () => {
-      message.success('简历已导入，可点击「AI 解析」提取结构化信息');
+      message.success('简历已导入，可点击「解析简历」提取信息');
       setResumeOpen(false);
       resumeForm.resetFields();
       invalidate();
@@ -393,7 +393,7 @@ export function CandidateDetailDrawer({ candidateId, onClose }: Props) {
       resumeForm.resetFields();
       invalidate();
       if (resume.textExtracted) {
-        message.success('原件已留档，文字抽取成功，正在自动进行 AI 解析…');
+        message.success('原件已留档，文字抽取成功，正在解析…');
         parseMutation.mutate(resume.id);
       } else {
         message.warning('原件已留档，但未能抽取文字（扫描件/图片），请补充粘贴文本后再解析');
@@ -431,7 +431,7 @@ export function CandidateDetailDrawer({ candidateId, onClose }: Props) {
       if (result.degradedKept) message.warning('大模型暂不可用，已保留原来的 AI 分数，请稍后重试');
       else if (result.aiMeta?.degraded) message.warning('大模型暂不可用，本次为规则引擎估算，已标注「规则」');
       else if (result.matchReport?.injectionSuspected) message.warning('评分完成：简历含疑似指令注入内容，分数已封顶，请人工复核');
-      else message.success('AI 匹配评分完成');
+      else message.success('匹配评分完成');
       invalidate();
     },
     onError: (error) => message.error(extractErrorMessage(error, '评分失败')),
@@ -512,7 +512,7 @@ export function CandidateDetailDrawer({ candidateId, onClose }: Props) {
                   icon={<CommentOutlined />}
                   onClick={() => openCopilot({ context: { type: 'candidate', id: detail.id } })}
                 >
-                  问 Copilot
+                  招聘助手
                 </Button>
                 {hasPermission(PERMISSIONS.APPLICATION_CREATE) && (
                   <Button icon={<PlusOutlined />} onClick={() => setApplyOpen(true)}>
@@ -624,7 +624,6 @@ export function CandidateDetailDrawer({ candidateId, onClose }: Props) {
                 <EmptyState
                   icon={<FileTextOutlined />}
                   title="暂无简历"
-                  description="导入后 AI 会解析出技能标签与画像。"
                   action={
                     hasPermission(PERMISSIONS.CANDIDATE_UPDATE) && (
                       <Button type="primary" onClick={() => setResumeOpen(true)}>
@@ -672,7 +671,7 @@ export function CandidateDetailDrawer({ candidateId, onClose }: Props) {
                             </span>
                           ) : (
                             <span className="hf-link" {...pressable(() => parseMutation.mutate(resume.id))}>
-                              <FileTextOutlined /> {resume.parseStatus === 'DONE' ? '重新解析' : 'AI 解析'}
+                              <FileTextOutlined /> {resume.parseStatus === 'DONE' ? '重新解析' : '解析简历'}
                             </span>
                           )
                         )}
@@ -747,7 +746,7 @@ export function CandidateDetailDrawer({ candidateId, onClose }: Props) {
                 <InboxOutlined />
               </p>
               <p className="ant-upload-text">点击或拖入简历原件（PDF / Word / 文本，≤10MB）</p>
-              <p className="ant-upload-hint hf-faint">原件留档；PDF、Word 自动抽取文字并进入 AI 解析</p>
+              <p className="ant-upload-hint hf-faint">原件留档；支持 PDF、Word 自动提取文字</p>
             </Upload.Dragger>
             <Form form={resumeForm} layout="vertical" onFinish={(values) => addResumeMutation.mutate(values)}>
               <Form.Item

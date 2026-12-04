@@ -1576,7 +1576,6 @@
 .dashboard-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .panel--funnel { flex: 1.28; min-width: 0; }
 .panel--trend { flex: 1; min-height: 0; }
-.panel--ai { flex-shrink: 0; }
 
 .panel {
   background: #fff;
@@ -1586,6 +1585,7 @@
   flex-direction: column;
   min-height: 0;
 }
+.panel.ant-card { box-shadow: none; }
 .panel > .ant-card-body { padding: 0; display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .panel-head {
   flex-shrink: 0;
@@ -2960,8 +2960,7 @@
   display: inline-flex;
   align-items: center;
   height: 20px;
-  padding: 0 7px;
-  border-radius: 4px;
+  padding: 0;
   font-size: var(--fs-xs);
   font-weight: 500;
   line-height: 1;
@@ -2969,9 +2968,7 @@
   cursor: help;
   vertical-align: middle;
 }
-.hf-ai-badge--ai { background: #EFF6FF; color: #1E40AF; }
-.hf-ai-badge--cache { background: #f4f5f6; color: rgba(26, 26, 26, 0.6); }
-.hf-ai-badge--rule { background: #fff7ed; color: #b45309; }
+.hf-ai-badge--ai, .hf-ai-badge--cache, .hf-ai-badge--rule { color: #62666d; }
 
 /* ---- 抽屉简历卡：正文与标题行同样的 14px 内边距；最新一份打标，旧版本降一级 ---- */
 .hf-resume-body { padding: 10px 14px 12px; }
@@ -3057,9 +3054,7 @@
 .cand-filters .ant-select { min-width: 120px; }
 
 /* 时间轴：AI / 自动 / Copilot 标记 */
-.hf-tl-badge { font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 8px; background: #eef2ff; color: #4338ca; }
-.hf-tl-badge--auto { background: #f3f4f6; color: #4b5563; }
-.hf-tl-badge--copilot { background: #ecfdf5; color: #047857; }
+.hf-tl-badge { font-size: 11px; line-height: 16px; color: #62666d; }
 .hf-tl-filter { margin-bottom: 12px; }
 
 /* 走查：用于判断和筛选的文字保持可读，禁用态仍沿用组件自身样式。 */
@@ -3161,4 +3156,21 @@
   .dashboard-side { width: 100%; }
   .panel--funnel { min-height: 360px; }
   .panel--trend { min-height: 280px; }
+}
+
+/* 草稿工具按需展开，主要表单保留填写顺序。 */
+.hf-draft-details { border-top: 1px solid #eeeff1; border-bottom: 1px solid #eeeff1; }
+.hf-draft-details > summary { padding: 10px 0; font-size: var(--fs-sm); color: #62666d; cursor: pointer; }
+.hf-draft-details > summary:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.hf-draft-details > .hf-ai-box { padding: 4px 0 12px; border-bottom: 0; }
+@media (max-width: 767px) {
+  .hf-draft-details > summary { min-height: 44px; display: list-item; align-content: center; }
+}
+
+/* 页头入口 */
+.header-copilot.ant-btn { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; color: #62666d; background: transparent; border-color: transparent; }
+.header-copilot.ant-btn:hover { background: #f4f5f6 !important; color: #1a1a1a !important; }
+
+@media (max-width: 767px) {
+  .header-copilot .header-copilot-label { display: none; }
 }

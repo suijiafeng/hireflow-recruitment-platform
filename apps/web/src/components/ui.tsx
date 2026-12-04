@@ -70,7 +70,7 @@ export function EmptyBlock({
 export function RuleScoreMark({ source }: { source?: string | null }) {
   if (source !== 'rule') return null;
   return (
-    <Tooltip title="规则引擎估算（未接大模型或本次调用降级），可在候选人详情里「用 AI 重算」">
+    <Tooltip title="规则引擎估算（未接大模型或本次调用降级），可在候选人详情里「重新评分」">
       <span className="hf-source-mark">规则</span>
     </Tooltip>
   );
@@ -95,7 +95,9 @@ export function AiSourceBadge({
   if (!src) return null;
   return (
     <Tooltip title={[src.detail, note].filter(Boolean).join('；')}>
-      <span className={`hf-ai-badge hf-ai-badge--${src.kind}`}>{src.label}</span>
+      <span className={`hf-ai-badge hf-ai-badge--${src.kind}`} aria-label={src.label}>
+        {src.kind === 'rule' ? '规则' : src.kind === 'cache' ? 'AI · 缓存' : 'AI'}
+      </span>
     </Tooltip>
   );
 }

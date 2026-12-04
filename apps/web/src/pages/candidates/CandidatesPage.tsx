@@ -488,7 +488,7 @@ export function CandidatesPage() {
               }))}
             />
           </Form.Item>
-          <Form.Item name="tags" label="技能标签" extra="输入后回车，可多个；导入简历后由 AI 自动打标">
+          <Form.Item name="tags" label="技能标签" extra="输入后按回车添加">
             <Select mode="tags" placeholder="如：React、TypeScript" />
           </Form.Item>
         </Form>

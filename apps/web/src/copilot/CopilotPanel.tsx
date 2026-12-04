@@ -135,15 +135,15 @@ export function CopilotPanel() {
       title={null}
       destroyOnHidden={false}
       styles={{ body: { padding: 0, display: 'flex', flexDirection: 'column' } }}
-      aria-label="招聘 Copilot"
+      aria-label="招聘助手"
     >
       <div className="cp-header">
         <span className="cp-logo">
           <CommentOutlined />
         </span>
         <div className="cp-header-title">
-          <span>招聘 Copilot</span>
-          {engine && <AiSourceBadge meta={engine} note="回答仅供参考，写操作需你确认后执行" />}
+          <span>招聘助手</span>
+          {engine && <AiSourceBadge meta={engine} note="AI 生成，修改数据前需要确认" />}
         </div>
         <span className="u-flex-1" />
         <Tooltip title="历史会话">
@@ -252,7 +252,7 @@ export function CopilotPanel() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={onKeyDown}
-              placeholder={context ? `问问关于「${context.label}」的问题…` : '查询候选人、面试或 Offer'}
+              placeholder={context ? `查询「${context.label}」的招聘记录` : '查询候选人、面试或 Offer'}
               autoSize={{ minRows: 1, maxRows: 5 }}
               maxLength={status.data?.limits.maxInputChars ?? 2000}
               aria-label="输入问题"
@@ -267,7 +267,7 @@ export function CopilotPanel() {
               </Button>
             )}
           </div>
-          <div className="cp-footnote">回答由 AI 生成；修改数据前需你确认</div>
+          <div className="cp-footnote">AI 生成 · 数据修改需确认</div>
         </>
       )}
     </Drawer>
