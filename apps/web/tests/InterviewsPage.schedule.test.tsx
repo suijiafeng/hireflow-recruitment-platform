@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PERMISSIONS } from '@hireflow/shared';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App, ConfigProvider } from 'antd';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -76,6 +76,21 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('待安排面试', () => {
+  it('已取消且未定时间的面试仅在全部列表展示，并隐藏安排和选时动作', async () => {
+    vi.mocked(interviewsApi.list).mockResolvedValue([pending, {
+      ...pending, id: 'iv-canceled', status: 'CANCELED',
+      application: { ...pending.application!, candidate: { id: 'ended', name: '结束候选人' } },
+    }]);
+    const user = setup();
+    await screen.findByText('龚浩然');
+    expect(screen.queryByText('结束候选人')).toBeNull();
+    await user.click(screen.getByText('全部', { exact: true }));
+    const row = (await screen.findByText('结束候选人')).closest('tr')!;
+    expect(within(row).getByText('已取消')).toBeTruthy();
+    expect(within(row).queryByRole('button', { name: '安排' })).toBeNull();
+    expect(within(row).queryByRole('button', { name: '选时' })).toBeNull();
+  });
+
   it('点击「安排」打开填写时间的弹窗', async () => {
     const user = setup();
     expect(await screen.findByText('龚浩然')).toBeTruthy();

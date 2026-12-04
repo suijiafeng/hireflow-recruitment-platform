@@ -1,3 +1,4 @@
+import { OffersService } from './offers.service';
 import { ensurePortalLink, isPortalLive, PORTAL_TTL, portalExpiry } from '../../common/portal';
 import { bootTestApp, createApplication, expectOk, type TestApp } from '../../test-utils/app';
 
@@ -27,6 +28,36 @@ describe('Offer 与门户链接', () => {
     const again = await t.call('POST', '/offers', { applicationId, salaryBase: 26000, startDate: startDate() });
     expect(again.status).toBe(409);
     expect(again.body.message).toContain('已存在 Offer');
+  });
+
+  it('重发过期 Offer 的两个请求只接受一份新方案', async () => {
+    const { applicationId } = await createApplication(t, '重发并发', 'concurrent-offer@example.test');
+    const old = expectOk(await t.call('POST', '/offers', {
+      applicationId, salaryBase: 25000, grade: 'P5', startDate: startDate(),
+    })).body;
+    await t.prisma.offer.update({ where: { id: old.id }, data: { status: 'EXPIRED' } });
+    const results = await Promise.all([29000, 31000].map((salaryBase) =>
+      t.call('POST', '/offers', { applicationId, salaryBase, startDate: startDate() }),
+    ));
+    expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+    const accepted = results.find((r) => r.status === 201)!;
+    const stored = await t.prisma.offer.findUniqueOrThrow({ where: { id: old.id } });
+    expect(stored.salary).toEqual(accepted.body.salary);
+    expect(stored.grade).toBeNull();
+  });
+
+  it('过期扫描读取旧截止时间后，已经续期的 Offer 仍可答复', async () => {
+    const { applicationId } = await createApplication(t, '续期竞态', 'extended-offer@example.test');
+    const sent = await sendOffer(applicationId);
+    const snapshot = await t.prisma.offer.update({
+      where: { id: sent.id }, data: { expiresAt: new Date(Date.now() - 60_000) },
+      include: { application: { include: { candidate: true, job: { include: { department: true } } } } },
+    });
+    expectOk(await t.call('POST', `/offers/${sent.id}/extend`, {}));
+    const result = await t.app.get(OffersService).expireIfDue(snapshot);
+    expect(result.status).toBe('SENT');
+    expect(result.extendedOnce).toBe(true);
+    expectOk(await t.call('POST', `/offers/${sent.id}/respond`, { decision: 'ACCEPTED' }));
   });
 
   it('拒绝必须给原因码；拒绝后应聘置为撤回，门户只显示结束', async () => {

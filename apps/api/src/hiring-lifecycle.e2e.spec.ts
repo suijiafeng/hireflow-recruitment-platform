@@ -205,9 +205,10 @@ describe('招聘生命周期边界 e2e', () => {
       (await t.prisma.application.findUniqueOrThrow({ where: { id: f.applicationId } })).stageId,
     ).toBe(f.stages[1].id);
   });
-  it('淘汰会取消未完成面试并释放占用时段', async () => {
-    const f = await createApplication(t, '释放档期');
-    const start = new Date(Date.now() + 8 * 86_400_000);
+  it.each(['淘汰', '拒绝 Offer', '确认入职'] as const)('%s 后取消待进行面试并释放占用时段', async (action) => {
+    const days = { '淘汰': 8, '拒绝 Offer': 9, '确认入职': 10 }[action];
+    const f = await createApplication(t, '释放档期', `slot-release-${days}@example.test`);
+    const start = new Date(Date.now() + days * 86_400_000);
     const end = new Date(start.getTime() + 3_600_000);
     const slot = expectOk(
       await t.call('POST', '/interviewer-slots', {
@@ -223,7 +224,26 @@ describe('招聘生命周期边界 e2e', () => {
         interviewerIds: ['hr-e2e'],
       }),
     ).body;
-    await reject(f.applicationId);
+    expect((await t.prisma.interviewerSlot.findUniqueOrThrow({ where: { id: slot.id } })).bookedBy).toBe(iv.id);
+    const elapsed = await t.prisma.interview.create({
+      data: { applicationId: f.applicationId, round: 2, scheduledAt: new Date(Date.now() - 86_400_000) },
+    });
+    if (action === '淘汰') {
+      await reject(f.applicationId);
+    } else {
+      const offer = await offerFor(f.applicationId);
+      if (action === '拒绝 Offer') {
+        expectOk(await t.call('POST', `/offers/${offer.id}/respond`, { decision: 'DECLINED', reason: '接受了其他机会' }));
+      } else {
+        const token = await linkFor(f.applicationId);
+        expectOk(await t.call('POST', `/portal/${token}/offer/respond`, { decision: 'ACCEPTED' }, false));
+        expectOk(await t.call('PUT', `/portal/${token}/onboarding/info`, info, false));
+        expectOk(await t.call('POST', `/portal/${token}/onboarding/contract/sign`, { signerName: '释放档期' }, false));
+        const ob = await t.prisma.onboarding.findUniqueOrThrow({ where: { applicationId: f.applicationId } });
+        expectOk(await t.call('POST', `/onboardings/${ob.id}/complete`, {}));
+      }
+    }
+    expect((await t.prisma.interview.findUniqueOrThrow({ where: { id: elapsed.id } })).status).toBe('COMPLETED');
     expect((await t.prisma.interview.findUniqueOrThrow({ where: { id: iv.id } })).status).toBe(
       'CANCELED',
     );

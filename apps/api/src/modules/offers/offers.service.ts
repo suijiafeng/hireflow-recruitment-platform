@@ -13,7 +13,7 @@ import {
   RoleCode,
   StageKind,
 } from '@hireflow/shared';
-import { assertApplicationActive, lockActiveApplication } from '../../common/application-state';
+import { assertApplicationActive, closePendingInterviews, lockActiveApplication } from '../../common/application-state';
 import { companyName } from '../../common/company';
 import { departmentScopeOf, inDepartmentScope } from '../../common/data-scope';
 import type { JwtUser } from '../../common/decorators/current-user.decorator';
@@ -114,21 +114,17 @@ export class OffersService {
   async create(dto: CreateOfferDto, user: JwtUser) {
     const application = await this.prisma.application.findUnique({
       where: { id: dto.applicationId },
-      include: { candidate: true, job: true, offer: true },
+      include: { candidate: true, job: true },
     });
     if (!application) throw new NotFoundException('应聘记录不存在');
     if (application.status !== 'ACTIVE') throw new BadRequestException('该应聘已不在流程中');
     this.assertDepartment(user, application.job.departmentId);
-    const previous = application.offer;
-    const previousClosed =
-      previous && (previous.decision === 'DECLINED' || previous.status === 'EXPIRED');
-    if (previous && !previousClosed) throw new ConflictException('该应聘记录已存在 Offer');
 
     const now = new Date();
     const expiresAt = addBusinessDays(now, OFFER_VALID_BUSINESS_DAYS);
     const data = {
       salary: { base: dto.salaryBase, bonusMonths: dto.bonusMonths ?? 0, note: dto.note ?? null },
-      grade: dto.grade,
+      grade: dto.grade ?? null,
       startDate: this.parseStartDate(dto.startDate),
       status: 'SENT' as const,
       sentAt: now,
@@ -140,6 +136,10 @@ export class OffersService {
     };
     const offer = await this.prisma.$transaction(async (tx) => {
       await lockActiveApplication(tx, dto.applicationId);
+      const previous = await tx.offer.findUnique({ where: { applicationId: dto.applicationId } });
+      if (previous && previous.decision !== 'DECLINED' && previous.status !== 'EXPIRED') {
+        throw new ConflictException('该应聘记录已存在 Offer');
+      }
       const offer = previous
         ? await tx.offer.update({ where: { id: previous.id }, data, include: OFFER_INCLUDE })
         : await tx.offer.create({
@@ -229,7 +229,7 @@ export class OffersService {
     const updated = await this.prisma.$transaction(async (tx) => {
       await lockActiveApplication(tx, offer.applicationId);
       const result = await tx.offer.updateMany({
-        where: { id, decision: null, extendedOnce: false },
+        where: { id, sentAt: offer.sentAt, status: { in: ['SENT', 'EXPIRED'] }, decision: null, extendedOnce: false },
         data: { status: 'SENT', expiresAt, extendedOnce: true },
       });
       if (result.count === 0) throw new ConflictException('该 Offer 刚被他人处理，请刷新');
@@ -348,14 +348,17 @@ export class OffersService {
       await lockActiveApplication(tx, offer.applicationId);
       // 并发双答复（如 HR 代录与候选人同时提交）只允许一个成功
       const result = await tx.offer.updateMany({
-        where: { id: offerId, status: 'SENT', decision: null },
+        where: {
+          id: offerId, status: 'SENT', decision: null, sentAt: offer.sentAt,
+          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+        },
         data: {
           decision,
           respondedAt: new Date(),
           decisionReason: decision === 'DECLINED' ? reason : null,
         },
       });
-      if (result.count === 0) throw new ConflictException('该 Offer 刚被答复过，请刷新查看');
+      if (result.count === 0) throw new ConflictException('Offer 状态或答复期已变化，请刷新查看');
       await this.activityLog.record(
         actor,
         ACTIVITY_ACTIONS.OFFER_RESPONDED,
@@ -383,12 +386,13 @@ export class OffersService {
         where: { id: offer.applicationId },
         data: { status: 'WITHDRAWN', rejectReason: reason, version: { increment: 1 } },
       });
+      const canceledInterviews = await closePendingInterviews(tx, offer.applicationId);
       await this.activityLog.record(
         actor,
         ACTIVITY_ACTIONS.APPLICATION_WITHDRAWN,
         'Application',
         offer.applicationId,
-        { candidate: candidate.name, job: job.title, reason },
+        { candidate: candidate.name, job: job.title, reason, canceledInterviews },
         tx,
       );
       return null;
@@ -440,7 +444,7 @@ export class OffersService {
     }
     // 状态前置条件进写入条件：并发扫描只会有一个真正执行失效副作用
     const result = await this.prisma.offer.updateMany({
-      where: { id: offer.id, status: 'SENT', decision: null },
+      where: { id: offer.id, status: 'SENT', decision: null, expiresAt: offer.expiresAt },
       data: { status: 'EXPIRED' },
     });
     if (result.count === 0) return this.findOrThrow(offer.id);

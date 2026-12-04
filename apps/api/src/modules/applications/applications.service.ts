@@ -1,4 +1,4 @@
-import { lockActiveApplication } from '../../common/application-state';
+import { closePendingInterviews, lockActiveApplication } from '../../common/application-state';
 import {
   BadRequestException,
   ConflictException,
@@ -451,19 +451,7 @@ export class ApplicationsService {
         data: { status: 'REJECTED', rejectReason: dto.reason, version: { increment: 1 } },
         select: { ...CARD_SELECT, rejectReason: true },
       });
-      const pending = await tx.interview.findMany({
-        where: { applicationId: id, status: 'SCHEDULED' },
-        select: { id: true },
-      });
-      const interviewIds = pending.map((iv) => iv.id);
-      await tx.interview.updateMany({
-        where: { id: { in: interviewIds } },
-        data: { status: 'CANCELED' },
-      });
-      await tx.interviewerSlot.updateMany({
-        where: { bookedBy: { in: interviewIds } },
-        data: { bookedBy: null },
-      });
+      const interviewIds = await closePendingInterviews(tx, id);
       await this.activityLog.record(
         user,
         ACTIVITY_ACTIONS.APPLICATION_REJECTED,

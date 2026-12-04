@@ -302,6 +302,8 @@ function SlotsRail({ onOpenCandidate }: { onOpenCandidate: (candidateId: string)
   );
 }
 
+const needsScheduling = (iv: Interview) => iv.status === 'SCHEDULED' && !iv.scheduledAt;
+
 type Filter = 'upcoming' | 'all' | 'mine' | 'pending';
 
 export function InterviewsPage() {
@@ -358,12 +360,12 @@ export function InterviewsPage() {
   const isUpcoming = (iv: Interview) =>
     iv.status === 'SCHEDULED' && Boolean(iv.scheduledAt) && !dayjs(iv.scheduledAt).isBefore(todayStart);
   const upcoming = all.filter(isUpcoming).length;
-  const pendingCount = all.filter((iv) => !iv.scheduledAt).length;
+  const pendingCount = all.filter(needsScheduling).length;
   const myEvalCount = all.filter(needsMyEval).length;
 
   const visible = all.filter((iv) => {
     if (filter === 'upcoming') return isUpcoming(iv);
-    if (filter === 'pending') return !iv.scheduledAt;
+    if (filter === 'pending') return needsScheduling(iv);
     if (filter === 'mine') return needsMyEval(iv);
     return true;
   });
@@ -381,7 +383,7 @@ export function InterviewsPage() {
       dayGroups.push({ key, label: l.text, today: l.today, items: [iv], future: !dayjs(iv.scheduledAt).isBefore(todayStart) });
     }
   });
-  const groups = [...(noDate.length ? [{ key: '待安排', label: '', today: false, items: noDate }] : []), ...dayGroups];
+  const groups = [...(noDate.length ? [{ key: noDate.every(needsScheduling) ? '待安排' : '未记录时间', label: '', today: false, items: noDate }] : []), ...dayGroups];
 
   /** 各分组的横向滚动串在一起，表头才能只留首组一行 */
   const groupListRef = useSyncedTableScroll<HTMLDivElement>();
@@ -411,8 +413,8 @@ export function InterviewsPage() {
       key: 'dot',
       width: 20,
       render: (_, iv) => {
-        const pending = !iv.scheduledAt;
-        const done = iv.status === 'COMPLETED';
+        const pending = needsScheduling(iv);
+        const done = iv.status !== 'SCHEDULED';
         return (
           <span className="u-flex-center">
             <span className={pending ? 'hf-dot hf-dot--warn' : done ? 'hf-dot hf-dot--off' : 'hf-dot hf-dot--on'} />
@@ -458,9 +460,10 @@ export function InterviewsPage() {
       key: 'eval',
       width: 120,
       render: (_, iv) => {
+        if (iv.status === 'CANCELED') return <span className="hf-faint">已取消</span>;
         const evals = iv.evaluations.filter((ev) => ev.conclusion);
         if (evals.length === 0) {
-          const pending = !iv.scheduledAt;
+          const pending = needsScheduling(iv);
           const done = iv.status === 'COMPLETED';
           const mineTodo = needsMyEval(iv);
           return (
@@ -497,7 +500,7 @@ export function InterviewsPage() {
       align: 'right',
       fixed: 'right',
       render: (_, iv) => {
-        const pending = !iv.scheduledAt;
+        const pending = needsScheduling(iv);
         const canSchedule = hasPermission(PERMISSIONS.INTERVIEW_SCHEDULE);
         const canEvaluate = hasPermission(PERMISSIONS.EVALUATION_SUBMIT);
         const assignedToMe = iv.interviewers.some((i) => i.user.id === currentUserId);

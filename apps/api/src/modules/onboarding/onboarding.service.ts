@@ -11,7 +11,7 @@ import {
   PERMISSIONS,
   type OnboardingInfoKey,
 } from '@hireflow/shared';
-import { assertApplicationActive, lockActiveApplication } from '../../common/application-state';
+import { assertApplicationActive, closePendingInterviews, lockActiveApplication } from '../../common/application-state';
 import { companyName } from '../../common/company';
 import { departmentScopeOf, inDepartmentScope } from '../../common/data-scope';
 import type { JwtUser } from '../../common/decorators/current-user.decorator';
@@ -194,12 +194,13 @@ export class OnboardingService {
         where: { id: onboarding.applicationId },
         data: { status: 'HIRED', version: { increment: 1 } },
       });
+      const canceledInterviews = await closePendingInterviews(tx, onboarding.applicationId);
       await this.activityLog.record(
         user,
         ACTIVITY_ACTIONS.ONBOARDING_COMPLETED,
         'Application',
         onboarding.applicationId,
-        { candidate: candidate.name, job: job.title, note: dto.note ?? null },
+        { candidate: candidate.name, job: job.title, note: dto.note ?? null, canceledInterviews },
         tx,
       );
     });
