@@ -2506,16 +2506,25 @@
 .hf-atable .ant-table-cell-fix-right-first::after,
 .hf-atable .ant-table-cell-fix-right::after { box-shadow: inset -10px 0 8px -8px rgba(26, 26, 26, 0.09); }
 
-/* 横向滚动条：细、低对比，不抢视线 */
-.hf-atable .ant-table-body::-webkit-scrollbar,
-.hf-atable .ant-table-content::-webkit-scrollbar { height: 8px; width: 8px; }
-.hf-atable .ant-table-body::-webkit-scrollbar-thumb,
-.hf-atable .ant-table-content::-webkit-scrollbar-thumb {
-  background: rgba(26, 26, 26, 0.16);
-  border-radius: 4px;
+/* 横向滚动条：细、低对比，不抢视线（标准属性优先，webkit 伪元素作旧浏览器回退） */
+.hf-atable .ant-table-body,
+.hf-atable .ant-table-content {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(26, 26, 26, 0.16) transparent;
 }
-.hf-atable .ant-table-body::-webkit-scrollbar-track,
-.hf-atable .ant-table-content::-webkit-scrollbar-track { background: transparent; }
+@supports not (scrollbar-color: auto) {
+  .hf-atable .ant-table-body,
+  .hf-atable .ant-table-content { scrollbar-width: auto; }
+  .hf-atable .ant-table-body::-webkit-scrollbar,
+  .hf-atable .ant-table-content::-webkit-scrollbar { height: 8px; width: 8px; }
+  .hf-atable .ant-table-body::-webkit-scrollbar-thumb,
+  .hf-atable .ant-table-content::-webkit-scrollbar-thumb {
+    background: rgba(26, 26, 26, 0.16);
+    border-radius: 4px;
+  }
+  .hf-atable .ant-table-body::-webkit-scrollbar-track,
+  .hf-atable .ant-table-content::-webkit-scrollbar-track { background: transparent; }
+}
 
 /* 空态：antd 默认占位很高，压到与行高协调 */
 .hf-atable .ant-table-placeholder > td { height: auto; padding: 40px 16px; }
