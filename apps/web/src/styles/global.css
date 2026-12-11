@@ -64,20 +64,31 @@ a {
 }
 
 /* ---- 全站细滚动条 - 现代极简风格 ---- */
-*::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* 标准属性优先（Firefox / Chrome 121+ / Safari 18.2+）；webkit 伪元素只作旧浏览器回退，
+   否则标准属性会让 ::-webkit-scrollbar 失效、两套互相打架 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(26, 26, 26, 0.3) transparent;
 }
-*::-webkit-scrollbar-thumb {
-  background: rgba(26, 26, 26, 0.3);
-  border-radius: 4px;
-  transition: background 0.2s ease;
-}
-*::-webkit-scrollbar-thumb:hover {
-  background: rgba(26, 26, 26, 0.5);
-}
-*::-webkit-scrollbar-track {
-  background: transparent;
+@supports not (scrollbar-color: auto) {
+  * {
+    scrollbar-width: auto;
+  }
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: rgba(26, 26, 26, 0.3);
+    border-radius: 4px;
+    transition: background 0.2s ease;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgba(26, 26, 26, 0.5);
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
 }
 
 /* ---- 选中文字颜色 ---- */
